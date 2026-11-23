@@ -1,4 +1,4 @@
-# ‹Ime aplikacije›: funkcionalna specifikacija
+# Zaigraj: funkcionalna specifikacija
 
 > **Kako uporabiti predlogo** (ta okvir pred oddajo pobrišite)
 >
@@ -22,10 +22,10 @@
 
 | | |
 |---|---|
-| **Člani** | ‹Ime Priimek›, ‹Ime Priimek› |
-| **Repozitorij** | ‹https://github.com/…› |
-| **Platforma in orodja** | ‹npr. Android, Kotlin + Jetpack Compose / Android in iOS, Flutter› |
-| **Različica dokumenta** | ‹0.1›, ‹datum› |
+| **Člani** | Aleksander Seliškar |
+| **Repozitorij** | https://github.com/t1rony/zaigraj |
+| **Platforma in orodja** | Android in iOS, Flutter |
+| **Različica dokumenta** | 0.1, 2026-11-21 |
 
 ---
 
@@ -33,13 +33,15 @@
 
 ### 1.1 Namen
 
-‹Kateri problem aplikacija rešuje in za koga. Dva ali trije stavki.›
+Aplikacija zaigraj rešuje problem manjših športnih centrov, kjer rezervacije potekajo preko klica ali sporočila. Igralec ne ve kateri termini so prosti, center pa ima težave z rezervacijami na katere nihče ne pride. Pri igri v skupini en igralec plača celoten termin nato pa denar zbira od ostalih.
 
 ### 1.2 Uporabniki
 
 | Vloga | Opis |
 |---|---|
 | ‹vloga, npr. stanovalec› | ‹kdo je to in kaj želi doseči, en stavek› |
+| igralec | stranka športnega centra, ki želi najeti športni igrišče |
+| upravljalec igrišč | upravlja z igrišči v športnem centru, ki želi zapolniti termine in preveriti prisotnost |
 
 ### 1.3 Obseg
 
