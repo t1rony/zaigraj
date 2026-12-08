@@ -25,7 +25,7 @@
 | **Člani** | Aleksander Seliškar |
 | **Repozitorij** | https://github.com/t1rony/zaigraj |
 | **Platforma in orodja** | Android in iOS, Flutter |
-| **Različica dokumenta** | 0.1, 2026-11-21 |
+| **Različica dokumenta** | 0.2, 2026-12-08 |
 
 ---
 
@@ -33,25 +33,34 @@
 
 ### 1.1 Namen
 
-Aplikacija zaigraj rešuje problem manjših športnih centrov, kjer rezervacije potekajo preko klica ali sporočila. Igralec ne ve kateri termini so prosti, center pa ima težave z rezervacijami na katere nihče ne pride. Pri igri v skupini en igralec plača celoten termin nato pa denar zbira od ostalih.
+Aplikacija Zaigraj rešuje problem manjših športnih centrov, kjer rezervacije potekajo preko klica ali sporočila. Igralec ne ve, kateri termini so prosti, center pa ima težave, z rezervacijami na katere nihče ne pride. Pri igri v skupini en igralec plača celoten termin nato pa denar zbira od ostalih.
 
 ### 1.2 Uporabniki
 
 | Vloga | Opis |
 |---|---|
-| ‹vloga, npr. stanovalec› | ‹kdo je to in kaj želi doseči, en stavek› |
-| igralec | stranka športnega centra, ki želi najeti športni igrišče |
+| igralec | stranka športnega centra, ki želi najeti športno igrišče |
 | upravljalec igrišč | upravlja z igrišči v športnem centru, ki želi zapolniti termine in preveriti prisotnost |
+| operater | skrbnik sistema, ki zunaj aplikacije doda nov center in ustvari račun upravljalca; v aplikaciji nima svojega vmesnika |
 
 ### 1.3 Obseg
 
 **Aplikacija omogoča:**
 
-- ‹…›
+- registracijo igralca in prijavo igralca ali upravljalca igrišč (US-01, US-02),
+- pregled prostih terminov centra po športu in dnevu (US-03),
+- rezervacijo prostega termina, pri kateri isti termin ne more biti rezerviran dvakrat (US-04),
+- pregled in odpoved lastnih rezervacij najpozneje 2 uri pred terminom (US-05, US-06),
+- dnevni urnik zasedenosti terenov za upravljalca, ki se osveži ob vsaki novi rezervaciji (US-07),
+- če ostane čas: QR kodo rezervacije in potrditev prihoda, simulirano plačilo, povabilo soigralcev z delitvijo cene in izbiro med več centri (US-08–US-13).
 
 **Izven obsega** (v tej različici aplikacija tega ne dela):
 
-- ‹…›
+- plačila s pravo kartico in vračila denarja; plačilo je le simulirano,
+- registracije upravljalcev in dodajanja centrov v aplikaciji; račun upravljalca in podatke centra (tereni, delovni čas, cene) pripravimo vnaprej v bazi,
+- več upravljalcev za en center,
+- delovanja brez internetne povezave; brez povezave rezervacije ni mogoče oddati,
+- spletne različice aplikacije; aplikacija teče samo na Androidu in iOS.
 
 ### 1.4 Slovar pojmov
 
@@ -63,35 +72,380 @@ Aplikacija zaigraj rešuje problem manjših športnih centrov, kjer rezervacije 
 
 ## 2. Funkcionalne zahteve
 
-‹Vsaka funkcionalnost je ena uporabniška zgodba s svojo oznako (US-01, US-02 …). Zgodba opiše cilj uporabnika, ne posameznega gumba ali klika. Vsaka ima prioriteto in vsaj dva scenarija: enega uspešnega in enega robnega ali napačnega (prazen vnos, ni povezave, zavrnjeno dovoljenje). Ključne besede Given / When / Then ostanejo v angleščini, besedilo je v slovenščini. Če zgodba združuje več različnih ciljev uporabnika, jo razdelite na manjše.›
-
 **Prioritete (MoSCoW):** **Must**: brez tega aplikacija nima smisla, mora delovati na zagovoru. **Should**: pomembno, naredite, če je le mogoče. **Could**: dobrodošlo, če ostane čas. **Won't**: zavestno izpuščeno. Zgodbe Must so obvezni obseg in morajo delovati na zagovoru. Pri oceni upoštevamo tudi kakovost izvedbe, obravnavo napak in skladnost specifikacije z aplikacijo.
 
-### US-01: ‹kratko ime›
+V prvi različici aplikacija deluje z enim športnim centrom. Tereni, delovni čas in cene so vneseni vnaprej. Termin traja 1 uro.
 
-**Kot** ‹vloga› **želim** ‹kaj›, **da** ‹zakaj›.
+### US-01: Registracija igralca
 
-**Prioriteta:** ‹Must / Should / Could›
+**Kot** igralec **želim** ustvariti račun z e-pošto in geslom, **da** lahko rezerviram termine pod svojim imenom.
+
+**Prioriteta:** Must
 
 ```gherkin
-Scenario: ‹uspešen primer›
-  Given ‹začetno stanje›
-  When ‹dejanje uporabnika›
-  Then ‹rezultat, ki ga je mogoče preveriti, npr. izpiše se »…«›
+Scenario: Uspešna registracija
+  Given uporabnik je na zaslonu »Registracija« in nima računa
+  When vnese ime »Ana«, e-pošto »ana@primer.si« in geslo z vsaj 8 znaki ter pritisne »Ustvari račun«
+  Then se odpre zaslon »Termini« in v glavi piše »Pozdravljena, Ana«
 
-Scenario: ‹robni ali napačen primer›
-  Given ‹…›
-  When ‹…›
-  Then ‹…›
+Scenario: E-pošta je že uporabljena
+  Given račun z e-pošto »ana@primer.si« že obstaja
+  When uporabnik vnese isto e-pošto in pritisne »Ustvari račun«
+  Then se pod poljem izpiše »Račun s tem e-naslovom že obstaja« in nov račun se ne ustvari
+
+Scenario: Prekratko geslo
+  Given uporabnik je na zaslonu »Registracija«
+  When vnese geslo »abc123« in pritisne »Ustvari račun«
+  Then se pod poljem izpiše »Geslo mora imeti vsaj 8 znakov«
 ```
 
-### US-02: ‹kratko ime›
+### US-02: Prijava v aplikacijo
 
-‹…›
+**Kot** igralec ali upravljalec igrišč **želim** se prijaviti s svojim računom, **da** vidim svoje rezervacije oziroma urnik svojega centra.
+
+**Prioriteta:** Must
+
+```gherkin
+Scenario: Prijava igralca
+  Given igralec ima račun »ana@primer.si«
+  When na zaslonu »Prijava« vnese pravilno e-pošto in geslo ter pritisne »Prijava«
+  Then se odpre zaslon »Termini«
+
+Scenario: Prijava upravljalca
+  Given upravljalec ima račun z vlogo upravljalec
+  When se prijavi s pravilno e-pošto in geslom
+  Then se odpre zaslon »Dnevni urnik« njegovega centra
+
+Scenario: Napačno geslo
+  Given igralec ima račun »ana@primer.si«
+  When vnese napačno geslo in pritisne »Prijava«
+  Then se izpiše »Napačna e-pošta ali geslo« in uporabnik ostane na zaslonu »Prijava«
+
+Scenario: Ni povezave
+  Given naprava nima internetne povezave
+  When uporabnik pritisne »Prijava«
+  Then se izpiše »Ni povezave. Poskusite znova.«
+```
+
+### US-03: Pregled prostih terminov
+
+**Kot** igralec **želim** videti proste termine centra za izbrani dan in šport, **da** izberem uro, ki mi ustreza, brez klicanja centra.
+
+**Prioriteta:** Must
+
+```gherkin
+Scenario: Prikaz prostih terminov
+  Given center ima teren za tenis, ki je odprt od 16:00 do 22:00, in termin 18:00 je že rezerviran
+  When igralec na zaslonu »Termini« izbere šport »tenis« in jutrišnji dan
+  Then vidi 5 prostih terminov, termin 18:00 pa je označen kot »Zaseden« in ga ni mogoče izbrati
+
+Scenario: Vsi termini so zasedeni
+  Given so vsi termini za izbrani dan rezervirani
+  When igralec izbere ta dan
+  Then se izpiše »Za ta dan ni prostih terminov«
+
+Scenario: Pretekli termini
+  Given je ura 17:30
+  When igralec izbere današnji dan
+  Then termini pred 18:00 niso prikazani
+```
+
+### US-04: Rezervacija termina
+
+**Kot** igralec **želim** rezervirati prost termin, **da** imam zagotovljeno igrišče ob želeni uri.
+
+**Prioriteta:** Must
+
+```gherkin
+Scenario: Uspešna rezervacija
+  Given termin »Teren 1, jutri 18:00–19:00« je prost
+  When igralec izbere termin in na zaslonu »Povzetek rezervacije« pritisne »Rezerviraj«
+  Then se izpiše »Termin je rezerviran« in termin se pojavi na zaslonu »Moje rezervacije«
+
+Scenario: Termin je medtem rezerviral nekdo drug
+  Given igralca A in B imata odprt isti prosti termin
+  When igralec A rezervira termin in nato igralec B pritisne »Rezerviraj«
+  Then se igralcu B izpiše »Termin je žal že zaseden« in njegova rezervacija se ne ustvari
+
+Scenario: Ni povezave
+  Given naprava nima internetne povezave
+  When igralec pritisne »Rezerviraj«
+  Then se izpiše »Ni povezave. Rezervacija ni bila oddana.«
+```
+
+### US-05: Pregled mojih rezervacij
+
+**Kot** igralec **želim** pregledati svoje rezervacije, **da** vem, kdaj in na katerem igrišču igram.
+
+**Prioriteta:** Must
+
+```gherkin
+Scenario: Seznam prihajajočih rezervacij
+  Given ima igralec rezervaciji za jutri ob 18:00 in pojutrišnjem ob 20:00
+  When odpre zaslon »Moje rezervacije«
+  Then vidi obe rezervaciji, urejeni po datumu, z imenom terena, datumom in uro
+
+Scenario: Igralec nima rezervacij
+  Given igralec nima prihajajočih rezervacij
+  When odpre zaslon »Moje rezervacije«
+  Then se izpiše »Nimate prihajajočih rezervacij« in gumb »Poišči termin«
+```
+
+### US-06: Odpoved rezervacije
+
+**Kot** igralec **želim** odpovedati rezervirani termin, **da** ga sprostim za druge igralce, ko ne morem priti.
+
+**Prioriteta:** Must
+
+```gherkin
+Scenario: Pravočasna odpoved
+  Given ima igralec rezervacijo jutri ob 18:00
+  When na zaslonu »Moje rezervacije« pritisne »Odpovej« in potrdi »Da, odpovej«
+  Then rezervacija izgine s seznama in termin je na zaslonu »Termini« spet prost
+
+Scenario: Prepozna odpoved
+  Given se rezervacija začne čez manj kot 2 uri
+  When igralec odpre to rezervacijo
+  Then gumb »Odpovej« ni na voljo in piše »Odpoved je mogoča najpozneje 2 uri pred terminom«
+```
+
+### US-07: Dnevni urnik zasedenosti
+
+**Kot** upravljalec igrišč **želim** videti, kateri termini so v izbranem dnevu zasedeni in kdo jih je rezerviral, **da** vem, koga pričakujem.
+
+**Prioriteta:** Must
+
+```gherkin
+Scenario: Prikaz urnika
+  Given je igralka Ana rezervirala Teren 1 danes ob 18:00
+  When upravljalec odpre zaslon »Dnevni urnik« za današnji dan
+  Then vidi mrežo terminov po terenih, v kateri je termin Teren 1 ob 18:00 označen z imenom »Ana«
+
+Scenario: Nova rezervacija med pregledom
+  Given ima upravljalec odprt »Dnevni urnik«
+  When igralec rezervira prost termin za ta dan
+  Then se termin v urniku označi kot zaseden brez ročnega osveževanja
+
+Scenario: Ni rezervacij
+  Given za izbrani dan ni rezervacij
+  When upravljalec odpre ta dan
+  Then so vsi termini označeni kot prosti in piše »Ni rezervacij«
+```
+
+### US-08: Prikaz QR kode rezervacije
+
+**Kot** igralec **želim** ob prihodu pokazati QR kodo rezervacije, **da** upravljalec hitro potrdi, da imam rezerviran termin.
+
+**Prioriteta:** Should
+
+```gherkin
+Scenario: Prikaz QR kode
+  Given ima igralec rezervacijo danes ob 18:00
+  When jo odpre na zaslonu »Moje rezervacije«
+  Then se prikaže QR koda rezervacije, pod njo pa teren, datum in ura
+
+Scenario: Odpovedana rezervacija
+  Given je igralec rezervacijo odpovedal
+  When jo išče na zaslonu »Moje rezervacije«
+  Then rezervacije in njene QR kode ni več
+```
+
+### US-09: Potrditev prihoda s QR kodo
+
+**Kot** upravljalec igrišč **želim** skenirati QR kodo igralca, **da** zabeležim prihod in vodim evidenco neprihodov.
+
+**Prioriteta:** Should
+
+```gherkin
+Scenario: Veljavna QR koda
+  Given ima igralec rezervacijo danes ob 18:00
+  When upravljalec ob 17:55 skenira njegovo QR kodo
+  Then se izpiše »Prihod potrjen: Ana, Teren 1, 18:00« in rezervacija dobi status »Prišel«
+
+Scenario: QR koda za drug dan
+  Given je rezervacija za jutri
+  When upravljalec skenira njeno QR kodo danes
+  Then se izpiše »Rezervacija ni za danes« in status se ne spremeni
+
+Scenario: Zavrnjeno dovoljenje za kamero
+  Given upravljalec aplikaciji ni dovolil uporabe kamere
+  When odpre skener
+  Then se izpiše »Za skeniranje dovolite dostop do kamere« z gumbom »Odpri nastavitve«
+
+Scenario: Neprihod
+  Given rezervacija ob 18:00 ni bila potrjena
+  When je ura 18:15
+  Then rezervacija dobi status »Ni prišel«
+```
+
+### US-10: Plačilo rezervacije (simulirano)
+
+**Kot** igralec **želim** termin plačati v aplikaciji, **da** mi ni treba plačevati na recepciji.
+
+**Prioriteta:** Should
+
+```gherkin
+Scenario: Uspešno plačilo
+  Given igralec je na zaslonu »Povzetek rezervacije« za termin s ceno 20,00 €
+  When pritisne »Plačaj 20,00 €« in potrdi plačilo
+  Then rezervacija dobi status »Plačano«
+
+Scenario: Plačilo prekinjeno
+  Given igralec je na zaslonu za plačilo
+  When pritisne »Prekliči«
+  Then se rezervacija ne ustvari in termin ostane prost
+```
+
+### US-11: Povabilo soigralcev
+
+**Kot** igralec **želim** soigralcem poslati povezavo do rezervacije, **da** vidijo termin in se mu pridružijo.
+
+**Prioriteta:** Should
+
+```gherkin
+Scenario: Pridružitev prek povezave
+  Given ima Ana rezervacijo in je delila njeno povezavo
+  When Bor odpre povezavo in pritisne »Pridruži se«
+  Then je Bor naveden med soigralci rezervacije in jo vidi na zaslonu »Moje rezervacije«
+
+Scenario: Polna rezervacija
+  Given rezervacija ima že 4 igralce, kar je največ za ta teren
+  When nov igralec odpre povezavo
+  Then se izpiše »Termin je že poln«
+```
+
+### US-12: Delitev cene med soigralce
+
+**Kot** igralec **želim** ceno termina razdeliti med soigralce, **da** vsak plača svoj del in mi denarja ni treba zbirati.
+
+**Prioriteta:** Should
+
+```gherkin
+Scenario: Enakomerna delitev
+  Given termin stane 20,00 € in rezervacija ima 4 igralce
+  When Ana izbere »Razdeli ceno«
+  Then vsak igralec vidi znesek 5,00 € in status svojega plačila »Ni plačano«
+
+Scenario: Neenakomerna delitev
+  Given termin stane 20,00 € in rezervacija ima 3 igralce
+  When Ana izbere »Razdeli ceno«
+  Then ustvarjalec plača 6,68 €, ostala dva pa po 6,66 €
+```
+
+### US-13: Izbira športnega centra
+
+**Kot** igralec **želim** izbrati športni center s seznama, **da** lahko rezerviram teren tudi v centru, ki mi je bližje ali ima proste termine.
+
+**Prioriteta:** Should
+
+```gherkin
+Scenario: Izbira centra s seznama
+  Given v aplikaciji sta centra »ŠC Bežigrad« in »ŠC Vič«
+  When igralec na zaslonu »Domov« izbere »ŠC Vič«
+  Then se odpre zaslon »Termini« s prostimi termini centra »ŠC Vič«
+
+Scenario: Filter po športu nima zadetkov
+  Given noben center nima terena za squash
+  When igralec na zaslonu »Domov« izbere šport »squash«
+  Then se izpiše »Za izbrani šport ni centrov«
+```
+
+### US-14: Urejanje terenov in delovnega časa
+
+**Kot** upravljalec igrišč **želim** dodajati terene in nastaviti delovni čas, **da** igralci vidijo prave termine.
+
+**Prioriteta:** Could
+
+```gherkin
+Scenario: Nov teren
+  Given center ima Teren 1
+  When upravljalec doda »Teren 2« za tenis z delovnim časom od 16:00 do 22:00
+  Then igralci na zaslonu »Termini« vidijo tudi 6 terminov na Terenu 2
+
+Scenario: Neveljaven delovni čas
+  Given upravljalec ureja delovni čas terena
+  When vnese začetek 22:00 in konec 16:00
+  Then se izpiše »Konec mora biti po začetku« in sprememba se ne shrani
+```
+
+### US-15: Urejanje cenika
+
+**Kot** upravljalec igrišč **želim** nastaviti ceno termina za posamezen teren, **da** igralci pred rezervacijo vidijo pravo ceno.
+
+**Prioriteta:** Could
+
+```gherkin
+Scenario: Sprememba cene
+  Given Teren 1 stane 20,00 € na uro
+  When upravljalec nastavi ceno 24,00 €
+  Then nove rezervacije stanejo 24,00 €, obstoječe pa ostanejo po 20,00 €
+
+Scenario: Neveljavna cena
+  Given upravljalec ureja ceno
+  When vnese »-5«
+  Then se izpiše »Cena mora biti večja od 0«
+```
+
+### US-16: Ročni vnos rezervacije
+
+**Kot** upravljalec igrišč **želim** ročno vnesti rezervacijo, ki je prišla po telefonu, **da** termin ni dvakrat oddan.
+
+**Prioriteta:** Could
+
+```gherkin
+Scenario: Ročni vnos
+  Given termin danes ob 20:00 na Terenu 1 je prost
+  When upravljalec v »Dnevnem urniku« izbere termin, vnese ime »Marko (telefon)« in pritisne »Shrani«
+  Then je termin označen kot zaseden in ga igralci ne morejo rezervirati
+
+Scenario: Termin je že zaseden
+  Given termin je rezerviral igralec
+  When ga upravljalec poskuša vnesti ročno
+  Then se izpiše »Termin je že zaseden«
+```
+
+### US-17: Opomnik pred terminom
+
+**Kot** igralec **želim** prejeti opomnik pred terminom, **da** ne pozabim priti.
+
+**Prioriteta:** Could
+
+```gherkin
+Scenario: Opomnik
+  Given ima igralec rezervacijo danes ob 18:00 in je dovolil obvestila
+  When je ura 16:00
+  Then prejme obvestilo »Čez 2 uri igraš na Terenu 1«
+
+Scenario: Zavrnjeno dovoljenje za obvestila
+  Given igralec ni dovolil obvestil
+  When rezervira termin
+  Then rezervacija se ustvari, opomnika pa ne prejme
+```
+
+### US-18: Statistika zasedenosti in prihodkov
+
+**Kot** upravljalec igrišč **želim** videti zasedenost in prihodke po dnevih, **da** vem, kateri termini se slabo prodajajo.
+
+**Prioriteta:** Could
+
+```gherkin
+Scenario: Tedenski pregled
+  Given je bilo v tem tednu rezerviranih 30 od 60 terminov po 20,00 €
+  When upravljalec odpre »Statistika« za ta teden
+  Then vidi zasedenost 50 % in prihodek 600,00 €
+
+Scenario: Ni podatkov
+  Given v izbranem obdobju ni rezervacij
+  When upravljalec odpre »Statistika«
+  Then vidi zasedenost 0 % in prihodek 0,00 €
+```
 
 ### Won't (zavestno izpuščeno)
 
-- ‹funkcionalnost›: ‹zakaj ne v tej različici›
+- Plačilo s pravo kartico: zahteva ponudnika plačil in skladnost s standardom PCI DSS, kar presega obseg seminarske naloge. Plačilo je simulirano (US-10).
+- Vračilo denarja ob odpovedi: brez pravih plačil ni česa vračati.
+- Registracija upravljalcev in dodajanje centrov v aplikaciji: račun upravljalca in podatke centra pripravimo vnaprej v bazi, ker mora biti vsak center preverjen.
+- Več upravljalcev za en center: v prvi različici ima vsak center enega upravljalca.
 
 ---
 
@@ -304,7 +658,8 @@ stateDiagram-v2
 
 | Različica | Datum | Spremembe |
 |---|---|---|
-| 0.1 | ‹datum› | Prva različica |
+| 0.1 | 2026-11-21 | Prva različica: glava, namen in uporabniki |
+| 0.2 | 2026-12-08 | Obseg, uporabniške zgodbe US-01–US-18 s prioritetami in scenariji |
 
 ---
 
