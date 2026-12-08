@@ -24,8 +24,8 @@
 |---|---|
 | **Člani** | Aleksander Seliškar |
 | **Repozitorij** | https://github.com/t1rony/zaigraj |
-| **Platforma in orodja** | Android in iOS, Flutter |
-| **Različica dokumenta** | 0.2, 2026-12-08 |
+| **Platforma in orodja** | Android, Flutter, Firebase |
+| **Različica dokumenta** | 0.3, 2026-12-08 |
 
 ---
 
@@ -66,7 +66,16 @@ Aplikacija Zaigraj rešuje problem manjših športnih centrov, kjer rezervacije 
 
 | Pojem | Pomen v tej aplikaciji |
 |---|---|
-| ‹izraz, ki ima v vaši aplikaciji poseben pomen› | ‹…› |
+| center | športni center z enim ali več tereni in enim upravljalcem igrišč |
+| teren | posamezno igrišče v centru za en šport (npr. »Teren 1, tenis«), z delovnim časom in ceno na uro |
+| termin | 1 ura na določenem terenu na določen dan, npr. Teren 1, 15. 12. 2026, 18:00–19:00 |
+| prost termin | termin znotraj delovnega časa terena, ki ni rezerviran in se še ni začel |
+| rezervacija | termin, ki ga je igralec zasedel v aplikaciji; ima stanje (aktivna, odpovedana, prišel, ni prišel) |
+| odpoved | preklic rezervacije s strani igralca, mogoč najpozneje 2 uri pred začetkom termina |
+| neprihod | rezervacija, pri kateri igralec 15 minut po začetku termina ni potrdil prihoda |
+| dnevni urnik | pregled vseh terminov centra za en dan po terenih, z označenimi rezervacijami |
+| soigralec | igralec, ki se rezervaciji pridruži prek povezave, ki jo deli ustvarjalec rezervacije |
+| ustvarjalec rezervacije | igralec, ki je termin rezerviral in je zanj odgovoren |
 
 ---
 
@@ -460,6 +469,8 @@ Scenario: Ni podatkov
 | NFR-03 | ‹Dostopnost› | ‹npr. vse dotikalne površine so velike vsaj 48 × 48 dp (Android) oziroma 44 × 44 pt (iOS)› | ‹…› |
 | NFR-04 | ‹Združljivost› | ‹najnižja različica Androida / iOS› | ‹…› |
 | NFR-05 | ‹Zanesljivost› | ‹npr. brez povezave aplikacija prikaže zadnje naložene podatke in sporočilo »Ni povezave«› | ‹…› |
+| NFR-01 | Zanesljivost | brez povezave aplikacija pokaže rezervirane termine in sporočilo »Ni povezave« | ‹…› |
+
 
 ### 3.1 Osebni podatki in dovoljenja
 
@@ -660,6 +671,7 @@ stateDiagram-v2
 |---|---|---|
 | 0.1 | 2026-11-21 | Prva različica: glava, namen in uporabniki |
 | 0.2 | 2026-12-08 | Obseg, uporabniške zgodbe US-01–US-18 s prioritetami in scenariji |
+| 0.3 | 2026-12-08 | Slovar pojmov, platforma samo Android, prva nefunkcionalna zahteva |
 
 ---
 
