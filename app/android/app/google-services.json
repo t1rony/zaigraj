@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "550062925077",
+    "project_id": "zaigraj",
+    "storage_bucket": "zaigraj.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:550062925077:android:203261f575ddef3e9df51c",
+        "android_client_info": {
+          "package_name": "com.terminizdaj.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBPolUPnwGTu4a4RQlct_Oeb1Sla0teUvQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
