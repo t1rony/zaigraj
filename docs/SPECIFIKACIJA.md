@@ -535,6 +535,42 @@ flowchart LR
 
 ‹Kaj uporabnik tu počne.› **Pokriva:** ‹US-01, US-02›
 
+#### Prijava
+
+‹Skico shranite v `docs/img/` in to vrstico zamenjajte z: `![Ime zaslona](img/ime-datoteke.png)`›
+
+‹Kaj uporabnik tu počne.› **Pokriva:** US-02
+
+#### Registracija
+›
+‹Skico shranite v `docs/img/` in to vrstico zamenjajte z: `![Ime zaslona](img/ime-datoteke.png)`›
+
+‹Kaj uporabnik tu počne.› **Pokriva:** US-01
+
+#### Termini
+
+‹Skico shranite v `docs/img/` in to vrstico zamenjajte z: `![Ime zaslona](img/ime-datoteke.png)`›
+
+‹Kaj uporabnik tu počne.› **Pokriva:** US-03
+
+#### Povzetek rezervacije
+
+‹Skico shranite v `docs/img/` in to vrstico zamenjajte z: `![Ime zaslona](img/ime-datoteke.png)`›
+
+‹Kaj uporabnik tu počne.› **Pokriva:** US-04
+
+#### Moje rezervacije
+
+‹Skico shranite v `docs/img/` in to vrstico zamenjajte z: `![Ime zaslona](img/ime-datoteke.png)`›
+
+‹Kaj uporabnik tu počne.› **Pokriva:** US-05 US-06
+
+#### Dnevni urnik
+
+‹Skico shranite v `docs/img/` in to vrstico zamenjajte z: `![Ime zaslona](img/ime-datoteke.png)`›
+
+‹Kaj uporabnik tu počne.› **Pokriva:** US-07
+
 ---
 
 ## 5. Arhitektura
