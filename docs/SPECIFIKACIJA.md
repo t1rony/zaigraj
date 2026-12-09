@@ -469,7 +469,7 @@ Scenario: Ni podatkov
 | NFR-03 | ‹Dostopnost› | ‹npr. vse dotikalne površine so velike vsaj 48 × 48 dp (Android) oziroma 44 × 44 pt (iOS)› | ‹…› |
 | NFR-04 | ‹Združljivost› | ‹najnižja različica Androida / iOS› | ‹…› |
 | NFR-05 | ‹Zanesljivost› | ‹npr. brez povezave aplikacija prikaže zadnje naložene podatke in sporočilo »Ni povezave«› | ‹…› |
-| NFR-01 | Zanesljivost | brez povezave aplikacija pokaže rezervirane termine in sporočilo »Ni povezave« | ‹…› |
+| NFR-01 | Zanesljivost | Brez povezave aplikacija prikaže zadnje naložene rezervacije igralca in sporočilo »Ni povezave«. Rezervacije ni mogoče oddati ali odpovedati. | Prijavljen igralec vklopi letalski način in zažene aplikacijo. V 3 sekundah vidi »Moje rezervacije« s sporočilom »Ni povezave«. |
 
 
 ### 3.1 Osebni podatki in dovoljenja
@@ -486,10 +486,43 @@ Scenario: Ni podatkov
 
 ### 4.1 Tok zaslonov
 
+Ob zagonu aplikacija preveri shranjeno sejo. Če uporabnik ni prijavljen, odpre »Prijava«, sicer glede na vlogo odpre igralski ali upravljalski del. Če igralec ob zagonu nima povezave, aplikacija odpre »Moje rezervacije«, ker prosti termini brez povezave niso zanesljivi (NFR-01). Igralec med zaslonoma »Termini« in »Moje rezervacije« preklaplja z vrstico za navigacijo na dnu.
+
 ```mermaid
 flowchart LR
-    A[‹Zaslon 1›] -->|‹dejanje›| B[‹Zaslon 2›]
-    B -->|‹dejanje›| A
+    S((Zagon))
+    P[Prijava]
+    R[Registracija]
+
+    subgraph Igralec
+        T[Termini]
+        PR[Povzetek rezervacije]
+        M[Moje rezervacije]
+    end
+
+    subgraph Upravljalec
+        U[Dnevni urnik]
+    end
+
+    S -->|ni prijavljen| P
+    S -->|seja igralca, povezava| T
+    S -->|seja igralca, ni povezave| M
+    S -->|seja upravljalca| U
+    P -->|»Ustvari račun«| R
+    R -->|uspešna registracija| T
+    R -->|»Nazaj«| P
+    P -->|prijava, vloga igralec| T
+    P -->|prijava, vloga upravljalec| U
+    T -->|izbere prost termin| PR
+    PR -->|»Rezerviraj«| M
+    PR -->|»Nazaj« ali termin zaseden| T
+    T -->|zavihek »Moje rezervacije«| M
+    M -->|zavihek »Termini«| T
+    M -->|»Odpovej« in potrditev| M
+    U -->|izbere drug dan| U
+    T -->|»Odjava«| P
+    M -->|»Odjava«| P
+    U -->|»Odjava«| P
 ```
 
 ### 4.2 Zasloni
