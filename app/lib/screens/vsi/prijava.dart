@@ -14,9 +14,11 @@ class PrijavaScreen extends StatelessWidget {
           children: [
             const TextField(decoration: InputDecoration(labelText: 'E-pošta')),
             const TextField(decoration: InputDecoration(labelText: 'Geslo'), obscureText: true),
-            const FilledButton(
-              onPressed: null,
-              child: Text('Prijava'),
+            FilledButton(
+              onPressed: () {
+                context.go('/termini');
+              },
+              child: const Text('Prijava'),
             ),
             const Text("Nimate računa?"),
             FilledButton(
