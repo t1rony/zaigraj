@@ -537,19 +537,19 @@ flowchart LR
 
 #### Prijava
 
-‹Skico shranite v `docs/img/` in to vrstico zamenjajte z: `![Ime zaslona](img/ime-datoteke.png)`›
+‹Skico shranite v `docs/img/` in to vrstico zamenjajte z: `![Prijava](img/ime-datoteke.png)`›
 
 ‹Kaj uporabnik tu počne.› **Pokriva:** US-02
 
 #### Registracija
 ›
-‹Skico shranite v `docs/img/` in to vrstico zamenjajte z: `![Ime zaslona](img/ime-datoteke.png)`›
+‹Skico shranite v `docs/img/` in to vrstico zamenjajte z: `![Registracija](img/ime-datoteke.png)`›
 
 ‹Kaj uporabnik tu počne.› **Pokriva:** US-01
 
 #### Termini
 
-‹Skico shranite v `docs/img/` in to vrstico zamenjajte z: `![Ime zaslona](img/ime-datoteke.png)`›
+‹Skico shranite v `docs/img/` in to vrstico zamenjajte z: `![Termini](img/ime-datoteke.png)`›
 
 ‹Kaj uporabnik tu počne.› **Pokriva:** US-03
 
