@@ -25,7 +25,7 @@
 | **Člani** | Aleksander Seliškar |
 | **Repozitorij** | https://github.com/t1rony/zaigraj |
 | **Platforma in orodja** | Android, Flutter, Firebase |
-| **Različica dokumenta** | 0.3, 2026-12-08 |
+| **Različica dokumenta** | 0.4, 2026-12-10 |
 
 ---
 
@@ -613,28 +613,113 @@ flowchart LR
 
 ## 6. Podatkovni model
 
-‹Vse entitete, ki jih aplikacija hrani, in povezave med njimi. Za relacijsko bazo (Room, SQLite) narišite ER diagram, kot je spodaj. Za dokumentno bazo (Firestore) ali preprosto shrambo (shared_preferences, datoteke) pokažite zbirke in obliko dokumenta, npr. s primerom JSON. Diagram ER lahko uporabite tudi tu, entitete so takrat zbirke.›
+Podatki so v dokumentni bazi Cloud Firestore v štirih zbirkah na najvišji ravni: `uporabniki`, `centri`, `tereni` in `rezervacije`. Prostih terminov baza ne hrani: aplikacija jih izračuna iz delovnega časa terena in rezervacij za izbrani dan (glej 8.4). Model vsebuje samo podatke, ki jih potrebujejo zgodbe s prioriteto Must (US-01–US-07). Polja za zgodbe Should in Could (npr. cena, soigralci, plačilo, potrditev prihoda) se dodajo, ko se zgodba izdela; Firestore za to ne zahteva spremembe obstoječih dokumentov.
 
 ```mermaid
 erDiagram
-    ENTITETA_A ||--o{ ENTITETA_B : "‹povezava›"
-    ENTITETA_A {
+    CENTER ||--|{ TEREN : "ima"
+    CENTER ||--|| UPORABNIK : "upravlja (vloga upravljalec)"
+    TEREN ||--o{ REZERVACIJA : "je rezerviran v"
+    UPORABNIK ||--o{ REZERVACIJA : "ustvari"
+    UPORABNIK {
+        string uid PK
+        string ime
+        string priimek
+        string email
+        string vloga
+        string centerId FK
+    }
+    CENTER {
         string id PK
         string ime
+        string naslov
+        string upravljalecId FK
     }
-    ENTITETA_B {
+    TEREN {
         string id PK
-        string entitetaAId FK
+        string centerId FK
+        string ime
+        string sport
+        int odpiranje
+        int zapiranje
+    }
+    REZERVACIJA {
+        string id PK
+        string centerId FK
+        string terenId FK
+        string igralecId FK
+        string datum
+        int ura
+        timestamp zacetek
+        string status
     }
 ```
 
-### ‹Entiteta›
+### Uporabnik (`uporabniki/{uid}`)
+
+ID dokumenta je enak `uid` računa v Firebase Authentication, zato vsak račun ima natanko en profil.
 
 | Atribut | Tip | Obvezen | Opis |
 |---|---|---|---|
-| ‹id› | ‹string› | da | ‹…› |
+| uid | string | da | ID dokumenta, enak `uid` v Firebase Authentication |
+| ime | string | da | ime igralca, npr. »Ana«; izpiše se v pozdravu na zaslonu »Termini« (US-01) |
+| priimek | string | da | priimek igralca |
+| email | string | da | e-pošta, s katero se prijavi |
+| vloga | string | da | `igralec` ali `upravljalec`; po prijavi določi, kateri zaslon se odpre (US-02) |
+| centerId | string | ne | samo pri upravljalcu: center, ki ga upravlja |
+| ustvarjeno | timestamp | da | čas registracije |
 
-**Hramba:** ‹kje so podatki: samo na napravi, samo na strežniku ali na obeh. Če na obeh: kateri vir je glavni in kaj se zgodi ob konfliktu.›
+Profil igralca ustvari aplikacija ob registraciji. Profil upravljalca pripravi operater vnaprej v bazi.
+
+### Center (`centri/{centerId}`)
+
+| Atribut | Tip | Obvezen | Opis |
+|---|---|---|---|
+| id | string | da | ID dokumenta, npr. `sc-bezigrad` |
+| ime | string | da | npr. »ŠC Bežigrad« |
+| naslov | string | da | npr. »Linhartova 23, Ljubljana« |
+| upravljalecId | string | da | `uid` upravljalca centra |
+
+### Teren (`tereni/{terenId}`)
+
+| Atribut | Tip | Obvezen | Opis |
+|---|---|---|---|
+| id | string | da | ID dokumenta, npr. `sc-bezigrad-teren1` |
+| centerId | string | da | center, kateremu teren pripada |
+| ime | string | da | npr. »Teren 1« |
+| sport | string | da | `tenis`, `padel`, `squash` …; filter na zaslonu »Termini« (US-03) |
+| odpiranje | int | da | ura prvega termina, npr. `16` |
+| zapiranje | int | da | ura, ob kateri se konča zadnji termin, npr. `22` (zadnji termin je 21:00–22:00) |
+
+### Rezervacija (`rezervacije/{terenId}_{datum}_{ura}`)
+
+ID dokumenta je sestavljen iz terena, dneva in ure, npr. `sc-bezigrad-teren1_2026-12-15_18`. Isti termin ima zato vedno isti ID in v bazi ne moreta obstajati dve rezervaciji za isti termin (US-04). Rezervacija se ustvari v transakciji: aplikacija prebere dokument s tem ID-jem in ga zapiše samo, če ne obstaja ali ima status `odpovedana`. Če dva igralca rezervirata hkrati, Firestore transakcijo drugega ponovi, ta pa vidi, da je termin zaseden, in izpiše »Termin je žal že zaseden«. Transakcija brez povezave ne uspe, zato se izpiše »Ni povezave. Rezervacija ni bila oddana.«
+
+| Atribut | Tip | Obvezen | Opis |
+|---|---|---|---|
+| id | string | da | `{terenId}_{datum}_{ura}` |
+| centerId | string | da | center terena; po njem upravljalec bere dnevni urnik (US-07) |
+| terenId | string | da | rezervirani teren |
+| terenIme | string | da | kopija imena terena, da zaslon »Moje rezervacije« ne bere še terena |
+| datum | string | da | dan v obliki `YYYY-MM-DD`, npr. `2026-12-15`; po njem se iščejo rezervacije za izbrani dan |
+| ura | int | da | ura začetka termina, npr. `18` |
+| zacetek | timestamp | da | začetek termina kot čas; za razvrščanje, skrivanje preteklih terminov (US-03, US-05) in pravilo 2 ur pri odpovedi (US-06) |
+| igralecId | string | da | `uid` igralca, ki je rezerviral; po njem zaslon »Moje rezervacije« najde njegove rezervacije (US-05) |
+| igralecIme | string | da | ime za dnevni urnik, npr. »Ana« (US-07) |
+| status | string | da | `aktivna` ali `odpovedana` (US-06) |
+| ustvarjeno | timestamp | da | čas rezervacije |
+
+Odpovedana rezervacija ostane v bazi s statusom `odpovedana`, dokler termina ne rezervira nekdo drug; takrat jo nova rezervacija prepiše. Aplikacija odpovedanih rezervacij ne prikazuje.
+
+**Poizvedbe:**
+
+| Zaslon | Poizvedba |
+|---|---|
+| Termini (US-03) | `tereni` kjer `centerId == X` in `sport == S`; `rezervacije` kjer `centerId == X` in `datum == D` |
+| Moje rezervacije (US-05) | `rezervacije` kjer `igralecId == uid` in `zacetek >= zdaj`, urejeno po `zacetek` (potreben sestavljen indeks) |
+| Dnevni urnik (US-07) | `rezervacije` kjer `centerId == X` in `datum == D`, kot tok sprememb (`snapshots()`), da se urnik osveži brez ročnega osveževanja |
+
+**Hramba:** glavni vir podatkov je strežnik (Cloud Firestore). Firestore na napravi hrani predpomnilnik, zato so nazadnje naloženi termini in rezervacije vidni tudi brez povezave, vendar jih aplikacija takrat ne more spreminjati: rezervacija in odpoved potrebujeta povezavo. Ker se rezervacija ustvari v transakciji na strežniku, do konflikta ne pride: velja tista rezervacija, ki jo strežnik zapiše prva. Prijava (Firebase Authentication) ostane shranjena na napravi, zato se igralcu ni treba prijavljati ob vsakem zagonu.
 
 ---
 
@@ -741,6 +826,7 @@ stateDiagram-v2
 | 0.1 | 2026-11-21 | Prva različica: glava, namen in uporabniki |
 | 0.2 | 2026-12-08 | Obseg, uporabniške zgodbe US-01–US-18 s prioritetami in scenariji |
 | 0.3 | 2026-12-08 | Slovar pojmov, platforma samo Android, prva nefunkcionalna zahteva |
+| 0.4 | 2026-12-10 | Podatkovni model: zbirke uporabniki, centri, tereni, rezervacije |
 
 ---
 
