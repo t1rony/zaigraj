@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zaigraj/services/auth_service.dart';
 
 class RegistracijaScreen extends StatefulWidget {
   const RegistracijaScreen({super.key});
@@ -10,99 +11,201 @@ class RegistracijaScreen extends StatefulWidget {
 }
 
 class _RegistracijaScreenState extends State<RegistracijaScreen> {
-  final _ime = TextEditingController();
-  final _eposta = TextEditingController();
-  final _geslo = TextEditingController();
-  final _ponoviGeslo = TextEditingController();
-  bool _nalaganje = false;
-  String? _napaka;
+  final _nameController = TextEditingController();
+  final _surnameController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+  final _repeatedPasswordController = TextEditingController();
+
+  final _auth = AuthService.instance;
+
+  bool _isLoading = false;
+  String? _errorMessage;
+
+  List<TextEditingController> get _controllers => [
+    _nameController,
+    _surnameController,
+    _emailController,
+    _passwordController,
+    _repeatedPasswordController,
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    // Rebuild on every keystroke so validation and the button state update.
+    for (final c in _controllers) {
+      c.addListener(_onChanged);
+    }
+  }
+
+  void _onChanged() {
+    setState(() => _errorMessage = null);
+  }
 
   @override
   void dispose() {
-    _ime.dispose();
-    _eposta.dispose();
-    _geslo.dispose();
-    _ponoviGeslo.dispose();
+    for (final c in _controllers) {
+      c.dispose();
+    }
     super.dispose();
   }
 
-  Future<void> _registracija() async {
-    if (_ime.text.trim().isEmpty) {
-      setState(() => _napaka = 'Vnesite ime in priimek.');
-      return;
-    }
-    if (_geslo.text != _ponoviGeslo.text) {
-      setState(() => _napaka = 'Gesli se ne ujemata.');
-      return;
-    }
-    setState(() {
-      _nalaganje = true;
-      _napaka = null;
-    });
-    try {
-      final rezultat = await FirebaseAuth.instance.createUserWithEmailAndPassword(
-        email: _eposta.text.trim(),
-        password: _geslo.text,
+  bool get _passwordsMatch =>
+      _passwordController.text == _repeatedPasswordController.text;
+
+  bool get _isValid =>
+      _auth.isNameAndSurnameValid(
+        name: _nameController.text,
+        surname: _surnameController.text,
+      ) &&
+      _auth.isEmailAndPasswordValid(
+        email: _emailController.text,
+        password: _passwordController.text,
       );
-      await rezultat.user?.updateDisplayName(_ime.text.trim());
-      if (mounted) context.go('/termini');
-    } on FirebaseAuthException catch (e) {
-      setState(() => _napaka = switch (e.code) {
-            'invalid-email' => 'Neveljaven e-poštni naslov.',
-            'email-already-in-use' => 'Račun s to e-pošto že obstaja.',
-            'weak-password' => 'Geslo mora imeti vsaj 6 znakov.',
-            'network-request-failed' => 'Ni internetne povezave.',
-            _ => 'Registracija ni uspela (${e.code}).',
-          });
+
+  Future<void> _register() async {
+    final name = _nameController.text.trim();
+    final surname = _surnameController.text.trim();
+    final email = _emailController.text.trim();
+    final password = _passwordController.text;
+
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    try {
+      await _auth.register(
+        name: name,
+        surname: surname,
+        email: email,
+        password: password,
+      );
+
+      if (!mounted) return;
+    } on FirebaseException catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _errorMessage = _auth.errorMessage(e.code);
+      });
     } finally {
-      if (mounted) setState(() => _nalaganje = false);
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final name = _nameController.text;
+    final surname = _surnameController.text;
+    final email = _emailController.text;
+    final password = _passwordController.text;
+    final repeated = _repeatedPasswordController.text;
+
     return Scaffold(
       appBar: AppBar(title: const Text('Registracija')),
-      body: Padding(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             TextField(
-              controller: _ime,
-              decoration: const InputDecoration(labelText: 'Ime in priimek'),
-            ),
-            TextField(
-              controller: _eposta,
-              decoration: const InputDecoration(labelText: 'E-pošta'),
-              keyboardType: TextInputType.emailAddress,
-            ),
-            TextField(
-              controller: _geslo,
-              decoration: const InputDecoration(labelText: 'Geslo'),
-              obscureText: true,
-            ),
-            TextField(
-              controller: _ponoviGeslo,
-              decoration: const InputDecoration(labelText: 'Ponovi geslo'),
-              obscureText: true,
-            ),
-            if (_napaka != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(_napaka!, style: const TextStyle(color: Colors.red)),
+              controller: _nameController,
+              decoration: InputDecoration(
+                labelText: 'Ime',
+                errorText: name.isNotEmpty && !_auth.isNameValid(name)
+                    ? 'Neveljavno ime'
+                    : null,
               ),
+              textCapitalization: TextCapitalization.words,
+              textInputAction: TextInputAction.next,
+              autofillHints: const [AutofillHints.givenName],
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _surnameController,
+              decoration: InputDecoration(
+                labelText: 'Priimek',
+                errorText: surname.isNotEmpty && !_auth.isNameValid(surname)
+                    ? 'Neveljaven priimek'
+                    : null,
+              ),
+              textCapitalization: TextCapitalization.words,
+              textInputAction: TextInputAction.next,
+              autofillHints: const [AutofillHints.familyName],
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _emailController,
+              autocorrect: false,
+              decoration: InputDecoration(
+                labelText: 'E-pošta',
+                errorText: email.isNotEmpty && !_auth.isEmailValid(email)
+                    ? 'Neveljaven e-poštni naslov'
+                    : null,
+              ),
+              keyboardType: TextInputType.emailAddress,
+              textInputAction: TextInputAction.next,
+              autofillHints: const [AutofillHints.email],
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _passwordController,
+              autocorrect: false,
+              obscureText: true,
+              decoration: InputDecoration(
+                labelText: 'Geslo',
+                errorText:
+                    password.isNotEmpty && !_auth.isPasswordValid(password)
+                    ? 'Geslo mora imeti vsaj 6 znakov'
+                    : null,
+              ),
+              textInputAction: TextInputAction.next,
+              autofillHints: const [AutofillHints.newPassword],
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _repeatedPasswordController,
+              obscureText: true,
+              decoration: InputDecoration(
+                labelText: 'Ponovno vnesi geslo',
+                errorText: repeated.isNotEmpty && !_passwordsMatch
+                    ? 'Gesli se ne ujemata'
+                    : null,
+              ),
+              textInputAction: TextInputAction.done,
+              autofillHints: const [AutofillHints.newPassword],
+              onSubmitted: (_) {
+                if (_isValid && !_isLoading) _register();
+              },
+            ),
+            const SizedBox(height: 16),
+            if (_errorMessage != null) ...[
+              Text(
+                _errorMessage!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 12),
+            ],
             FilledButton(
-              onPressed: _nalaganje ? null : _registracija,
-              child: _nalaganje
-                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+              onPressed: _isValid && !_isLoading ? _register : null,
+              child: _isLoading
+                  ? const SizedBox(
+                      height: 20,
+                      width: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
                   : const Text('Ustvari račun'),
             ),
+            const SizedBox(height: 8),
             TextButton(
-              onPressed: () {
-                context.pop();
-              },
-              child: const Text("Nazaj"),
-            )
+              onPressed: _isLoading ? null : () => context.pop(),
+              child: const Text('Nazaj'),
+            ),
           ],
         ),
       ),

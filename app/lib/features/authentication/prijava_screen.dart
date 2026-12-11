@@ -1,6 +1,7 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zaigraj/services/auth_service.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 class PrijavaScreen extends StatefulWidget {
   const PrijavaScreen({super.key});
@@ -10,81 +11,126 @@ class PrijavaScreen extends StatefulWidget {
 }
 
 class _PrijavaScreenState extends State<PrijavaScreen> {
-  final _eposta = TextEditingController();
-  final _geslo = TextEditingController();
-  bool _nalaganje = false;
-  String? _napaka;
+  final _auth = AuthService.instance;
+
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+
+  bool _isLoading = false;
+  String? _errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    // Rebuild on every keystroke so validation and the button state update.
+    _emailController.addListener(_onChanged);
+    _passwordController.addListener(_onChanged);
+  }
+
+  void _onChanged() {
+    setState(() => _errorMessage = null);
+  }
 
   @override
   void dispose() {
-    _eposta.dispose();
-    _geslo.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
     super.dispose();
   }
 
-  Future<void> _prijava() async {
+  Future<void> _login() async {
     setState(() {
-      _nalaganje = true;
-      _napaka = null;
+      _isLoading = true;
+      _errorMessage = null;
     });
+
     try {
-      await FirebaseAuth.instance.signInWithEmailAndPassword(
-        email: _eposta.text.trim(),
-        password: _geslo.text,
-      );
-      if (mounted) context.go('/termini');
+      await _auth.login(_emailController.text.trim(), _passwordController.text);
+
+      if (!mounted) return;
     } on FirebaseAuthException catch (e) {
-      setState(() => _napaka = switch (e.code) {
-            'invalid-email' => 'Neveljaven e-poštni naslov.',
-            'invalid-credential' ||
-            'wrong-password' ||
-            'user-not-found' =>
-              'Napačna e-pošta ali geslo.',
-            'too-many-requests' => 'Preveč poskusov. Poskusite kasneje.',
-            'network-request-failed' => 'Ni internetne povezave.',
-            _ => 'Prijava ni uspela (${e.code}).',
-          });
+      if (!mounted) return;
+      setState(() => _errorMessage = _auth.errorMessage(e.code));
     } finally {
-      if (mounted) setState(() => _nalaganje = false);
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
+  bool get _isValid => _auth.isEmailAndPasswordValid(
+    email: _emailController.text,
+    password: _passwordController.text,
+  );
+
   @override
   Widget build(BuildContext context) {
+    final email = _emailController.text;
+    final password = _passwordController.text;
+
     return Scaffold(
       appBar: AppBar(title: const Text('Prijava')),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             TextField(
-              controller: _eposta,
-              decoration: const InputDecoration(labelText: 'E-pošta'),
-              keyboardType: TextInputType.emailAddress,
-            ),
-            TextField(
-              controller: _geslo,
-              decoration: const InputDecoration(labelText: 'Geslo'),
-              obscureText: true,
-            ),
-            if (_napaka != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(_napaka!, style: const TextStyle(color: Colors.red)),
+              controller: _emailController,
+              autocorrect: false,
+              decoration: InputDecoration(
+                labelText: 'E-pošta',
+                errorText:
+                    _emailController.text.isNotEmpty &&
+                        !_auth.isEmailValid(email)
+                    ? 'Neveljaven e-poštni naslov'
+                    : null,
               ),
+              keyboardType: TextInputType.emailAddress,
+              textInputAction: TextInputAction.next,
+              autofillHints: const [AutofillHints.email],
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _passwordController,
+              obscureText: true,
+              decoration: InputDecoration(
+                labelText: 'Geslo',
+                errorText:
+                    _passwordController.text.isNotEmpty &&
+                        !_auth.isPasswordValid(password)
+                    ? 'Geslo mora imeti vsaj 6 znakov'
+                    : null,
+              ),
+              textInputAction: TextInputAction.done,
+              autofillHints: const [AutofillHints.password],
+              onSubmitted: (_) {
+                if (_isValid && !_isLoading) _login();
+              },
+            ),
+            const SizedBox(height: 16),
+            if (_errorMessage != null) ...[
+              Text(
+                _errorMessage!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 12),
+            ],
             FilledButton(
-              onPressed: _nalaganje ? null : _prijava,
-              child: _nalaganje
-                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+              onPressed: _isValid && !_isLoading ? _login : null,
+              child: _isLoading
+                  ? const SizedBox(
+                      height: 20,
+                      width: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
                   : const Text('Prijava'),
             ),
-            const Text("Nimate računa?"),
-            FilledButton(
-              onPressed: () {
-                context.push('/registracija');
-              },
+            const SizedBox(height: 24),
+            const Text('Nimate računa?', textAlign: TextAlign.center),
+            TextButton(
+              onPressed: () => context.push('/registracija'),
               child: const Text('Ustvari račun'),
-            )
+            ),
           ],
         ),
       ),

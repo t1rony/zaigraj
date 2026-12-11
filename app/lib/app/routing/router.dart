@@ -5,9 +5,46 @@ import 'package:zaigraj/features/reservations/termini_screen.dart';
 import 'package:zaigraj/features/reservations/povzetek_rezervacije_screen.dart';
 import 'package:zaigraj/features/reservations/moje_rezervacije_screen.dart';
 import 'package:zaigraj/features/management/dnevni_urnik_screen.dart';
+import 'package:zaigraj/services/auth_service.dart';
+import 'package:zaigraj/models/user_model.dart';
 
-final _router = GoRouter(
+final _auth = AuthService.instance;
+
+final router = GoRouter(
   initialLocation: '/prijava',
+  refreshListenable: _auth,
+
+  redirect: (context, state) {
+    if (_auth.isLoading) {
+      return null;
+    }
+
+    final user = _auth.currentUser;
+    final appUser = _auth.userData;
+    final location = state.matchedLocation;
+
+    final isAuthPage = location == '/prijava' || location == '/registracija';
+
+    if (user == null || appUser == null) {
+      return isAuthPage ? null : '/prijava';
+    }
+
+    final isPlayer = appUser.vloga == UserRole.igralec;
+
+    final home = isPlayer ? '/player/termini' : '/manager/dnevni-urnik';
+
+    final prefix = isPlayer ? '/player/' : '/manager/';
+
+    if (isAuthPage) {
+      return home;
+    }
+
+    if (!location.startsWith(prefix)) {
+      return home;
+    }
+
+    return null;
+  },
   routes: [
     GoRoute(
       path: '/prijava',
