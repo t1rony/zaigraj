@@ -24,7 +24,7 @@
 |---|---|
 | **Člani** | Aleksander Seliškar |
 | **Repozitorij** | https://github.com/t1rony/zaigraj |
-| **Platforma in orodja** | Android, Flutter, Firebase |
+| **Platforma in orodja** | Android in iOS, Flutter, Firebase |
 | **Različica dokumenta** | 0.5, 2026-12-10 |
 
 ---
