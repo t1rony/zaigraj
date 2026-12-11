@@ -1,6 +1,14 @@
-# app
+# Zaigraj
 
-A new Flutter project.
+Aplikacija za Android in iOS
+
+## Dokumentacija
+
+- [Specifikacija](../docs/SPECIFIKACIJA.md)
+
+## Zasloni
+
+- [Zaslon 1](../docs/img/)
 
 ## Getting Started
 
