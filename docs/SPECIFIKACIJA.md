@@ -25,7 +25,7 @@
 | **Člani** | Aleksander Seliškar |
 | **Repozitorij** | https://github.com/t1rony/zaigraj |
 | **Platforma in orodja** | Android, Flutter, Firebase |
-| **Različica dokumenta** | 0.4, 2026-12-10 |
+| **Različica dokumenta** | 0.5, 2026-12-10 |
 
 ---
 
@@ -792,7 +792,13 @@ stateDiagram-v2
 
 | Zgodba | Prioriteta | Zasloni | Preverjanje | Stanje |
 |---|---|---|---|---|
-| US-01 | ‹Must› | ‹…› | ‹ročni test po scenarijih / avtomatski test / demonstracija na zagovoru› | ‹načrtovano / v delu / narejeno› |
+| US-01 |	Must | Registracija | Ročni  test po scenarijih |	V delu |
+| US-02	| Must | Prijava | Ročni test po scenarijih | V delu |
+| US-03	| Must | Termini | Ročni test po scenarijih | V delu |
+| US-04	| Must | Povzetek | rezervacije	Ročni test po scenarijih | Načrtovano |
+| US-05	| Must | Moje rezervacije | Ročni test po scenarijih | Načrtovano |
+| US-06	| Must | Moje rezervacije | Ročni test po scenarijih | Načrtovano |
+| US-07	| Must | Dnevni urnik | Ročni test po scenarijih | Načrtovano |
 
 ---
 
@@ -804,6 +810,7 @@ stateDiagram-v2
 | 0.2 | 2026-12-08 | Obseg, uporabniške zgodbe US-01–US-18 s prioritetami in scenariji |
 | 0.3 | 2026-12-08 | Slovar pojmov, platforma samo Android, prva nefunkcionalna zahteva |
 | 0.4 | 2026-12-10 | Podatkovni model za zgodbe Must in en center: zbirke uporabniki, tereni, rezervacije |
+| 0.5 | 2026-12-12 | Implementacija registracije in prijave, uporabniških vlog, upravljanja seje ter navigacije glede na vlogo uporabnika. |
 
 ---
 
