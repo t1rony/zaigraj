@@ -37,24 +37,42 @@ class AuthService extends ChangeNotifier {
         return;
       }
 
-      _userSubscription = _users.doc(user.uid).snapshots().listen((snapshot) {
-        _userData = snapshot.data();
-        _isLoading = _userData == null;
+      _userSubscription = _users.doc(user.uid).snapshots().listen( (snapshot) {
+        try {
+          _userData = snapshot.exists ? snapshot.data() : null;
+        } catch (e) {
+          _userData = null;
+          debugPrint('Invalid user profile: $e');
+        }
+
+        _isLoading = false;
         notifyListeners();
-      });
+      },
+        onError: (Object error) {
+          _userData = null;
+          _isLoading = false;
+          notifyListeners();
+        }
+      );
     });
   }
 
   // Getters and Setters
   User? get currentUser => _auth.currentUser;
   AppUser? get userData => _userData;
+
   bool get isLoading => _isLoading;
+  bool get isAuthenticated => currentUser != null;
+  bool get hasValidProfile => _userData != null;
   //Stream<User?> get authStateChanges => _auth.authStateChanges();
 
   // Public methods
 
   Future<void> login(String email, String password) async {
-    await _auth.signInWithEmailAndPassword(email: email, password: password);
+    final credential = await _auth.signInWithEmailAndPassword(
+        email: email,
+        password: password
+    );
   }
 
   Future<void> register({
