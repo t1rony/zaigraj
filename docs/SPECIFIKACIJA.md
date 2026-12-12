@@ -25,7 +25,7 @@
 | **Člani** | Aleksander Seliškar |
 | **Repozitorij** | https://github.com/t1rony/zaigraj |
 | **Platforma in orodja** | Android in iOS, Flutter, Firebase |
-| **Različica dokumenta** | 0.5, 2026-12-10 |
+| **Različica dokumenta** | 0.6, 2026-12-10 |
 
 ---
 
@@ -632,8 +632,6 @@ erDiagram
         string id PK
         string ime
         string sport
-        int odpiranje
-        int zapiranje
     }
     REZERVACIJA {
         string id PK
@@ -841,6 +839,7 @@ vikend.
 | 0.3 | 2026-12-08 | Slovar pojmov, platforma samo Android, prva nefunkcionalna zahteva |
 | 0.4 | 2026-12-10 | Podatkovni model za zgodbe Must in en center: zbirke uporabniki, tereni, rezervacije |
 | 0.5 | 2026-12-12 | Implementacija registracije in prijave, uporabniških vlog, upravljanja seje ter navigacije glede na vlogo uporabnika. |
+| 0.6 | 2026-12-12 | Posodobitev podatkovnega modela. |
 
 ---
 
