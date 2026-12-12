@@ -618,6 +618,8 @@ Podatki so v dokumentni bazi Cloud Firestore v treh zbirkah na najvišji ravni: 
 ```mermaid
 erDiagram
     TEREN ||--o{ REZERVACIJA : "je rezerviran v"
+    TEREN ||--o{ DELOVNI_CAS : "ima"
+    TEREN ||--o{ ZAPORA : "ima"
     UPORABNIK ||--o{ REZERVACIJA : "ustvari"
     UPORABNIK {
         string uid PK
@@ -642,6 +644,25 @@ erDiagram
         timestamp zacetek
         string status
     }
+
+    ZAPORA {
+        string id PK
+        string terenId FK
+        string tip
+        string datum
+        int dneviMaska
+        int maska
+        string razlog
+    }
+
+    DELOVNI_CAS {
+        string id PK
+        string terenId FK
+        int maska
+        int odpiranje
+        int zapiranje
+    }
+
 ```
 
 ### Uporabnik (`uporabniki/{uid}`)
@@ -783,6 +804,15 @@ stateDiagram-v2
 - **Pravilo:** ‹formula ali psevdokoda›
 - **Robni primeri:** ‹prazni podatki, deljenje z 0, ni lokacije …›
 - **Primer:** ‹izračun z dejanskimi številkami›
+
+Maske za dneve v tednu
+
+- **Vhod:** število, omejeno na prvih 7 bitov iz razpona [1, 127].
+- **Izhod:** vsebovanost dnevov.
+- **Pravilo:** vsaj eden izmed prvih 7 bitov z leve mora biti 1. Biti predstavljajo dneve v tednu 1. ponedeljek, 2. torek, 3. sreda, ..., in 7. bit petek.
+- **Robni primeri:** vhod I je izven razpona, dvojna vsebovanost v zapisu časov kdaj je termin odprt.
+- **Primer:** 31 DEC, 0001 1111 BIN -> dnevi v tednu, 96 DEC 0110 0000 BIN -> 
+vikend.
 
 ---
 
