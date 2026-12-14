@@ -69,7 +69,7 @@ class AuthService extends ChangeNotifier {
   // Public methods
 
   Future<void> login(String email, String password) async {
-    final credential = await _auth.signInWithEmailAndPassword(
+    await _auth.signInWithEmailAndPassword(
         email: email,
         password: password
     );

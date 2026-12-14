@@ -34,6 +34,7 @@ def generate_courts():
                 "ime": f"{sport.capitalize()} {i}",
                 "sport": sport,
                 "igralci": players,
+                "aktiven": court_id != "badminton_2",
                 "ustvarjeno": firestore.SERVER_TIMESTAMP,
                 "delovniCas": [
                     {

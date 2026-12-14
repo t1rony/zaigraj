@@ -5,6 +5,7 @@ import 'package:zaigraj/features/reservations/termini_screen.dart';
 import 'package:zaigraj/features/reservations/povzetek_rezervacije_screen.dart';
 import 'package:zaigraj/features/reservations/moje_rezervacije_screen.dart';
 import 'package:zaigraj/features/management/dnevni_urnik_screen.dart';
+import 'package:zaigraj/models/rezervacija_model.dart';
 import 'package:zaigraj/services/auth_service.dart';
 import 'package:zaigraj/models/user_model.dart';
 
@@ -31,7 +32,7 @@ final router = GoRouter(
 
     final isPlayer = appUser.vloga == UserRole.igralec;
 
-    final home = isPlayer ? '/player/termini' : '/manager/dnevni-urnik';
+    final home = isPlayer ? '/player/moje-rezervacije' : '/manager/dnevni-urnik';
 
     final prefix = isPlayer ? '/player/' : '/manager/';
 
@@ -60,7 +61,18 @@ final router = GoRouter(
     ),
     GoRoute(
       path: '/player/povzetek-rezervacije',
-      builder: (context, state) => const PovzetekRezervacijeScreen(),
+
+      redirect: (context, state) {
+        if (state.extra is! RezervacijaOsnutek) {
+          return '/player/termini';
+        }
+
+        return null;
+      },
+
+      builder: (context, state) => PovzetekRezervacijeScreen(
+        osnutek: state.extra as RezervacijaOsnutek,
+      ),
     ),
     GoRoute(
       path: '/player/moje-rezervacije',
