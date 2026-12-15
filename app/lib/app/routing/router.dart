@@ -1,4 +1,5 @@
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zaigraj/features/authentication/prijava_screen.dart';
 import 'package:zaigraj/features/authentication/registracija_screen.dart';
 import 'package:zaigraj/features/reservations/termini_screen.dart';
@@ -12,6 +13,7 @@ import 'package:zaigraj/models/user_model.dart';
 final _auth = AuthService.instance;
 
 final router = GoRouter(
+  debugLogDiagnostics: true,
   initialLocation: '/prijava',
   refreshListenable: _auth,
 
@@ -31,6 +33,14 @@ final router = GoRouter(
     }
 
     final isPlayer = appUser.vloga == UserRole.igralec;
+
+    debugPrint('Role: ${_auth.userData?.vloga}');
+    debugPrint('Location: ${state.matchedLocation}');
+    debugPrint(
+      'Redirect: ${state.matchedLocation}, '
+          'loading: ${_auth.isLoading}, '
+          'role: ${_auth.userData?.vloga}',
+    );
 
     final home = isPlayer ? '/player/moje-rezervacije' : '/manager/dnevni-urnik';
 

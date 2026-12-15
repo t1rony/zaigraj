@@ -6,13 +6,13 @@ import 'package:zaigraj/models/rezervacija_model.dart';
 import 'package:zaigraj/services/court_service.dart';
 import 'package:zaigraj/services/reservation_service.dart';
 
-typedef Termin = ({bool prost, String? razlog});
+typedef Termin = ({bool prost, String? razlog, String? id});
 
 typedef DnevnaRazpolozljivost = ({
   int cena,
-int odpiranje,
-int zapiranje,
-List<Termin> termini,
+  int odpiranje,
+  int zapiranje,
+  List<Termin> termini,
 });
 
 class AvailabilityService extends ChangeNotifier {
@@ -29,7 +29,7 @@ class AvailabilityService extends ChangeNotifier {
   // Data
   final _zapore = <String, Map<DateTime?, List<Closure>>>{};
 
-  final _zasedenost = <String, Map<DateTime, int>>{};
+  final _zasedenost = <String, Map<DateTime, List<(int, String)>>>{};
 
   final _prostiTermini =
   <String, Map<DateTime, DnevnaRazpolozljivost>>{};
@@ -151,16 +151,19 @@ class AvailabilityService extends ChangeNotifier {
             (zasedenost) {
           if (_disposed || generation != _generation) return;
 
-          final grouped = <DateTime, int>{};
+          final grouped = <DateTime, List<(int, String)>>{};
 
           for (final termin in zasedenost) {
             final datum = _dateOnly(termin.datum);
             final ura = termin.zacetnaUra;
+            final rezervacijaId = termin.rezervacijaId;
 
             if (ura < 0 || ura > 23) continue;
 
-            grouped[datum] =
-            (grouped[datum] ?? 0) | (1 << ura);
+            grouped.putIfAbsent(datum, () => [])
+            .add(
+                (ura, rezervacijaId)
+            );
           }
 
           _zasedenost[id] = grouped;
@@ -260,6 +263,7 @@ class AvailabilityService extends ChangeNotifier {
           (
           prost: true,
           razlog: null,
+          id: null,
           ),
         ),
         );
@@ -285,7 +289,7 @@ class AvailabilityService extends ChangeNotifier {
       }
 
       // 4. Apply existing reservations.
-      _applyOccupancy(zasedenost[current] ?? 0, day);
+      _applyOccupancy(zasedenost[current] ?? [], day);
     }
 
     _prostiTermini[court.courtId] = days;
@@ -297,20 +301,29 @@ class AvailabilityService extends ChangeNotifier {
         day.termini[hour - day.odpiranje] = (
         prost: false,
         razlog: closure.razlog,
+        id: null,
         );
       }
     }
   }
 
-  void _applyOccupancy(int maska, DnevnaRazpolozljivost day) {
-    for (int hour = day.odpiranje; hour < day.zapiranje; hour++) {
-      final index = hour - day.odpiranje;
+  void _applyOccupancy(
+      List<(int, String)> pariZasedenosti,
+      DnevnaRazpolozljivost day,
+      ) {
+    for (final (ura, reservationId) in pariZasedenosti) {
+      if (ura < day.odpiranje || ura >= day.zapiranje) {
+        debugPrint('Ura izven meja odpiranja.');
+        continue;
+      }
 
-      if ((maska & (1 << hour)) != 0 &&
-          day.termini[index].prost) {
+      final index = ura - day.odpiranje;
+
+      if (day.termini[index].prost) {
         day.termini[index] = (
         prost: false,
         razlog: 'Rezervirano',
+        id: reservationId,
         );
       }
     }

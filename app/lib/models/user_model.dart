@@ -1,7 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 enum UserRole {
-  upravljalec,
+  upravitelj,
   igralec;
 
   static UserRole fromString(String? value) {

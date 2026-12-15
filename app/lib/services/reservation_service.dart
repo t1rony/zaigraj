@@ -26,14 +26,17 @@ class ReservationService {
   Stream<List<Rezervacija>> watchUserReservations(String igralecId) {
     return _rezervacijaStore
         .where('igralecId', isEqualTo: igralecId)
-        .orderBy('zacetek', descending: true)
+        .orderBy('zacetek')
         .snapshots()
         .map((snapshot) => snapshot.docs.map((doc) => doc.data()).toList());
   }
 
   Stream<List<Rezervacija>> watchMyReservations() {
     final userData = _auth.userData;
-    if (userData == null) {
+
+    if (_auth.isLoading ||
+        userData == null ||
+        _auth.currentUser?.uid != userData.uid) {
       throw StateError('Uporabnik ni prijavljen.');
     }
     return watchUserReservations(userData.uid);
@@ -55,10 +58,82 @@ class ReservationService {
         .map((snapshot) => snapshot.docs.map((doc) => doc.data()).toList());
   }
 
+  Stream<Map<String, Rezervacija>> watchDayReservations(
+      DateTime datum,
+      ) {
+    final dateKey = datum.toIso8601String().split('T').first;
+
+    return _rezervacijaStore
+        .where('datum', isEqualTo: dateKey)
+        .where('status', isEqualTo: 'aktivna')
+        .snapshots()
+        .map((snapshot) => {
+      for (final doc in snapshot.docs)
+        doc.id: doc.data(),
+    });
+  }
+
+  Future<void> cancelReservation(String rezervacijaId) async {
+    final userData = _auth.userData;
+
+    if (_auth.isLoading ||
+        userData == null ||
+        _auth.currentUser?.uid != userData.uid) {
+      throw StateError('Uporabnik ni prijavljen.');
+    }
+
+    final rezervacijaRef = _rezervacijaStore.doc(rezervacijaId);
+
+    await _db.runTransaction((transaction) async {
+      // Read reservation.
+      final snapshot = await transaction.get(rezervacijaRef);
+      final rezervacija = snapshot.data();
+
+      if (rezervacija == null) {
+        throw StateError('Rezervacija ne obstaja.');
+      }
+
+      // Validate ownership.
+      if (rezervacija.igralecId != userData.uid) {
+        throw StateError('Rezervacija ne pripada uporabniku.');
+      }
+
+      // Validate reservation status and time.
+      if (!rezervacija.jePreklicljiva) {
+        throw StateError('Rezervacije ni več mogoče preklicati.');
+      }
+
+      // Read occupancy.
+      final zasedenostRef = _zasedenostStore.doc(
+        rezervacija.zasedenostId,
+      );
+
+      final zasedenostSnapshot = await transaction.get(zasedenostRef);
+      final zasedenost = zasedenostSnapshot.data();
+
+      // Validate occupancy.
+      if (zasedenost == null ||
+          zasedenost.rezervacijaId != rezervacijaId) {
+        throw StateError('Podatki o zasedenosti se ne ujemajo.');
+      }
+
+      // Cancel reservation.
+      transaction.update(rezervacijaRef, {
+        'status': StatusRezervacije.odpovedana.name,
+        'odpovedano': FieldValue.serverTimestamp(),
+      });
+
+      // Free the slot.
+      transaction.delete(zasedenostRef);
+    });
+  }
+
   Future<void> reserveCourt(RezervacijaOsnutek osnutek) async {
     final userData = _auth.userData;
 
-    if (userData == null) {
+    if (_auth.isLoading ||
+        userData == null ||
+        _auth.currentUser?.uid != userData.uid) {
       throw StateError('Uporabnik ni prijavljen.');
     }
 

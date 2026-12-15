@@ -22,6 +22,76 @@ class _MojeRezervacijeScreenState
 
   late final Stream<List<Rezervacija>> _reservationStream;
   late final Timer _timer;
+  final Set<String> _cancelling = {};
+
+  Future<void> _cancelReservation(Rezervacija rezervacija) async {
+    final id = rezervacija.rezervacijaId;
+
+    if (_cancelling.contains(id)) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Preklic rezervacije'),
+        content: Text(
+          'Ali res želite preklicati rezervacijo '
+              'za ${rezervacija.courtIme}?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Nazaj'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+              foregroundColor: Theme.of(context).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Prekliči rezervacijo'),
+          ),
+        ],
+      ),
+    );
+
+    if (!mounted || confirmed != true) return;
+
+    setState(() {
+      _cancelling.add(id);
+    });
+
+    try {
+      await _reservationService.cancelReservation(id);
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Rezervacija je preklicana.'),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      debugPrint('Cancellation error: $e');
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            e is StateError
+                ? e.message
+                : 'Napaka pri preklicu rezervacije.',
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _cancelling.remove(id);
+        });
+      }
+    }
+  }
 
   @override
   void initState() {
@@ -152,6 +222,9 @@ class _MojeRezervacijeScreenState
         return RezervacijaCard(
           key: ValueKey(rezervacija.rezervacijaId),
           rezervacija: rezervacija,
+          onCancel: _cancelling.contains(rezervacija.rezervacijaId)
+              ? null
+              : () => _cancelReservation(rezervacija),
         );
       },
     );
