@@ -1,31 +1,11 @@
 # Zaigraj: funkcionalna specifikacija
 
-> **Kako uporabiti predlogo** (ta okvir pred oddajo pobrišite)
->
-> - Datoteko skopirajte v svoj repozitorij kot **`docs/SPECIFIKACIJA.md`**, slike zaslonov pa v mapo **`docs/img/`**. V `README.md` dodajte povezavo nanjo.
-> - Vse besedilo v znakih ‹ › zamenjajte s svojim. Diagrame pišete v Mermaidu, GitHub jih sam nariše. Urejevalnik v brskalniku: mermaid.live.
-> - Dokument dopolnjujete sproti. **Rok za oddajo: dan pred vašim zagovorom.** V e-učilnico oddate PDF (npr. VS Code z razširitvijo *Markdown PDF*) in povezavo na repozitorij.
-> - Opisujte **svojo** aplikacijo. Besedila, ki bi ga lahko prilepili v katerokoli specifikacijo, naj ne bo.
-> - Besede, kot so *hitro, enostavno, intuitivno, uporabniku prijazno, po potrebi, itd.*, zamenjajte s številko ali primerom. Zahteva, ki je ni mogoče preveriti, ni zahteva.
-> - Dokumentacija naj opisuje vašo dejansko aplikacijo. Razdelki, označeni s **(če velja)**, so obvezni le, če jih vaša aplikacija ima. Če ga nima, napišite en stavek, zakaj ne.
->
-> | Razdelek | Obvezen |
-> |---|---|
-> | 1 Uvod, 2 Funkcionalne zahteve, 3 Nefunkcionalne zahteve, 4 Uporabniški vmesnik | da |
-> | 5.1 Kontekst, 5.3 Plasti aplikacije | da |
-> | 5.2 Vsebniki | če velja: aplikacija ima strežnik ali zunanje storitve |
-> | 6 Podatkovni model | da, za vse podatke, ki jih aplikacija hrani |
-> | 7 Zunanji vmesniki | če velja: aplikacija uporablja zunanji API ali API naprave |
-> | 8.1 Sekvenčni diagram | da, vsaj en; z oddaljenimi podatki vsaj dva |
-> | 8.3 Stanja, 8.4 Algoritem | če velja |
-> | 9 Sledljivost, 10 Zgodovina sprememb | da |
-
 | | |
 |---|---|
 | **Člani** | Aleksander Seliškar |
 | **Repozitorij** | https://github.com/t1rony/zaigraj |
 | **Platforma in orodja** | Android in iOS, Flutter, Firebase |
-| **Različica dokumenta** | 0.8, 2026-12-14 |
+| **Različica dokumenta** | 0.9.1, 2026-12-16 |
 
 ---
 
@@ -94,11 +74,11 @@ V prvi različici aplikacija deluje z enim športnim centrom. Tereni, delovni č
 ```gherkin
 Scenario: Uspešna registracija
   Given uporabnik je na zaslonu »Registracija« in nima računa
-  When vnese ime »Ana«, priimek »Novak«, e-pošto »ana@primer.si« in geslo z vsaj 8 znaki ter pritisne »Ustvari račun«
+  When vnese ime »Ana«, priimek »Novak«, e-pošto »ana@example.com« in geslo z vsaj 8 znaki ter pritisne »Ustvari račun«
   Then se odpre zaslon »Moje rezervacije« in v glavi je dostopen profil uporabnika
 
 Scenario: E-pošta je že uporabljena
-  Given račun z e-pošto »ana@primer.si« že obstaja
+  Given račun z e-pošto »ana@example.com« že obstaja
   When uporabnik vnese isto e-pošto in pritisne »Ustvari račun«
   Then se pod poljem izpiše »Račun s tem e-naslovom že obstaja« in nov račun se ne ustvari
 
@@ -116,7 +96,7 @@ Scenario: Prekratko geslo
 
 ```gherkin
 Scenario: Prijava igralca
-  Given igralec ima račun »ana@primer.si«
+  Given igralec ima račun »ana@example.com«
   When na zaslonu »Prijava« vnese pravilno e-pošto in geslo ter pritisne »Prijava«
   Then se odpre zaslon »Moje rezervacije«
 
@@ -126,7 +106,7 @@ Scenario: Prijava upravljalca
   Then se odpre zaslon »Dnevni urnik« njegovega centra
 
 Scenario: Napačno geslo
-  Given igralec ima račun »ana@primer.si«
+  Given igralec ima račun »ana@example.com«
   When vnese napačno geslo in pritisne »Prijava«
   Then se izpiše »Napačna e-pošta ali geslo« in uporabnik ostane na zaslonu »Prijava«
 
@@ -157,9 +137,7 @@ Scenario: Pretekli termini
   Given je ura 17:30
   When igralec izbere današnji dan
   Then termini pred 18:00 niso prikazani
-```
 
-```gherkin
 Scenario: Zapora terena
   Given je teren odprt od 8:00 do 22:00 in ima zaporo od 12:00 do 13:00
   When igralec izbere dan, za katerega velja zapora
@@ -472,7 +450,6 @@ Scenario: Ni podatkov
 
 ## 3. Nefunkcionalne zahteve
 
-‹Kategorije po ISO/IEC 25010, izberite tiste, ki so za vašo aplikacijo pomembne. Vsaka zahteva mora biti merljiva. Ne »aplikacija je hitra«, ampak »seznam 100 elementov se prikaže v manj kot 1 s na emulatorju Pixel 8«: pri zmogljivosti vedno navedite napravo in pogoje merjenja. Varnost opišite s kategorijami OWASP MASVS (STORAGE, NETWORK, AUTH, PRIVACY …), ki veljajo za vašo aplikacijo. Če aplikacija uporablja oddaljene podatke, zapišite, kaj se zgodi brez omrežja.›
 
 | Oznaka | Kategorija | Zahteva | Kako preverimo |
 |---|---|---|---|
@@ -486,7 +463,6 @@ Scenario: Ni podatkov
 
 ### 3.1 Osebni podatki in dovoljenja
 
-‹Vsi osebni podatki, ki jih aplikacija zbira (lokacija, fotografije, e-pošta …), in vsa dovoljenja. Dovoljenje zahtevajte takrat, ko ga uporabnik potrebuje, ne ob prvem zagonu. Kaj se zgodi, če ga uporabnik zavrne, zapišite kot robni scenarij pri zgodbi.›
 
 | Podatek ali dovoljenje | Namen | Kdaj | Hramba |
 |---|---|---|---|
@@ -551,8 +527,8 @@ Skice oziroma posnetki dejanskih zaslonov še niso priloženi; pred oddajo jih j
 | Registracija | Ime, priimek, e-pošta, geslo, ustvarjanje računa | US-01 |
 | Termini | Izbira športa in datuma, kartice terenov, ure in statusi | US-03 |
 | Povzetek rezervacije | Teren, datum, ura, cena, potrditev | US-04 |
-| Moje rezervacije | Zavihka Prihajajoče in Zgodovina, kartice rezervacij, FAB Rezerviraj; odpoved načrtovana | US-05, US-06 |
-| Dnevni urnik | Izbira dneva, tereni, ure, imena igralcev | US-07 |
+| Moje rezervacije | Zavihka Prihajajoče in Zgodovina, kartice rezervacij, gumb »Rezerviraj« in potrditveno okno za preklic | US-05, US-06 |
+| Dnevni urnik | Izbira športa in dneva, mreža terenov in ur, imena igralcev ter razlogi za zapore | US-07 |
 
 ---
 
@@ -560,7 +536,6 @@ Skice oziroma posnetki dejanskih zaslonov še niso priloženi; pred oddajo jih j
 
 ### 5.1 Kontekst (C4, raven 1)
 
-‹Vaša aplikacija kot ena škatla, okrog nje uporabniki in zunanji sistemi.›
 
 ```mermaid
 flowchart LR
@@ -572,7 +547,6 @@ flowchart LR
 
 ### 5.2 Vsebniki (C4, raven 2) (če velja)
 
-‹Iz česa je sistem sestavljen: mobilna aplikacija, strežnik, baza, zunanje storitve, in kako se povezujejo. Notranjost aplikacije sodi v 5.3. Če nimate strežnika, to napišite.›
 
 ```mermaid
 flowchart LR
@@ -584,7 +558,6 @@ flowchart LR
 
 ### 5.3 Plasti aplikacije
 
-‹Kako je razdeljena koda. Google priporoča: uporabniški vmesnik → ViewModel (stanje zaslona) → repozitorij → viri podatkov. Enako velja za Flutter, le imena so drugačna. V enem odstavku napišite, katere knjižnice uporabljate za posamezno plast.›
 
 ```mermaid
 flowchart LR
@@ -607,7 +580,7 @@ Flutter in GoRouter skrbita za prikaz in navigacijo. AuthService upravlja sejo i
 
 Cloud Firestore hrani podatke enega športnega centra. Centra in prostih terminov ne hranimo kot samostojnih dokumentov. Termine izračunamo iz delovnega časa, zapor, zasedenosti in trenutnega časa. Cena je celo število v evrskih centih. Časovni pas centra je Europe/Ljubljana. ID dokumenta ni podvojen kot polje dokumenta.
 
-Rezervacije in zasedenost sta ločeni zaradi zasebnosti. Odjemalec v transakciji Firestore prebere dokument zasedenosti in, če ne obstaja, ustvari oba dokumenta. Varnostna pravila preverjajo lastništvo, vlogo in skladnost povezanih zapisov. Odpoved je načrtovana kot atomska sprememba statusa in odstranitev zasedenosti. Avtoritativno preverjanje cene, urnika, zapor in skladnosti časa še ni dokončano. Podatki o urnikih in zaporah spodaj predstavljajo dokumentirani model; natančna skladnost s trenutno serializacijo še ni preverjena.
+Rezervacije in zasedenost sta ločeni zaradi zasebnosti. Odjemalec v transakciji Firestore prebere dokument zasedenosti in, če ne obstaja, ustvari oba dokumenta. Varnostna pravila preverjajo lastništvo, vlogo in skladnost povezanih zapisov. Ob odpovedi transakcija spremeni status v `odpovedana`, zapiše strežniški čas v `odpovedano` in izbriše pripadajoči dokument zasedenosti. Avtoritativno preverjanje cene, urnika, zapor in skladnosti časa še ni dokončano. Podatki o urnikih in zaporah spodaj predstavljajo dokumentirani model; natančna skladnost s trenutno serializacijo še ni preverjena.
 
 ```mermaid
 erDiagram
@@ -755,7 +728,7 @@ Več zapor na isti dan se združi z unijo ur. Opisni ID mora biti unikaten znotr
 | datum | string | Lokalni datum |
 | ura | int | Začetna ura |
 
-Dokument obstaja samo za aktivno rezervacijo in ne vsebuje osebnih podatkov. Igralci berejo zasedenost in svoje rezervacije, upravljalec vse rezervacije. Transakcija ustvari rezervacijo in zasedenost skupaj; odpoved spremeni status in odstrani zasedenost. Ponovna rezervacija ustvari nov ID rezervacije, zato se odpovedani zapis ohrani v zgodovini. Odpoved še ni implementirana.
+Dokument obstaja samo za aktivno rezervacijo in ne vsebuje osebnih podatkov. Igralci berejo zasedenost in svoje rezervacije, upravljalec vse rezervacije. Transakcija ustvari rezervacijo in zasedenost skupaj; odpoved spremeni status in odstrani zasedenost. Ponovna rezervacija ustvari nov ID rezervacije, zato se odpovedani zapis ohrani v zgodovini.
 
 ### Poizvedbe
 
@@ -772,7 +745,6 @@ Za sestavljene poizvedbe se pripravijo potrebni indeksi. Firestore predpomnilnik
 
 ## 7. Zunanji vmesniki (če velja)
 
-‹Za vsak zunanji sistem en podrazdelek (7.1, 7.2 …). API-ji naprave so zadnji podrazdelek. Če imate lasten strežnik, njegov API opišite v `docs/openapi.yaml` in se tu nanj sklicujte.›
 
 ### 7.1 ‹Ime API-ja›
 
@@ -871,31 +843,62 @@ stateDiagram-v2
     odpovedana --> [*]
 ```
 
-Odpoved je načrtovana. Nova rezervacija istega termina ustvari nov dokument. Zaključeno in V teku sta izračunani prikazni stanji, ne dodatna statusa v Firestore.
+Po potrditvi odpovedi se rezervacija premakne v zgodovino. Nova rezervacija istega termina ustvari nov dokument. Zaključeno in V teku sta izračunani prikazni stanji, ne dodatna statusa v Firestore.
 
 ### 8.4 Algoritem izračuna prostih terminov
 
-**Vhod:** teren, lokalni datum centra, delovni čas, zapore, zasedenost in trenutni čas. **Izhod:** seznam enournih terminov s statusom in ceno. Firestore hrani sezname, Dart lahko za računanje uporablja bitmaske.
+Storitev `AvailabilityService` za vsak teren izbranega športa izračuna razpoložljivost za izbrani teden. Ko prejme spremembo zapor ali zasedenosti, ponovno izračuna razpoložljivost za prizadeti teren.
 
-- Dan v tednu d predstavlja bit d − 1 (ponedeljek 0, nedelja 6). Maska delovnikov je 31, vikenda 96.
-- Ura h predstavlja bit h, od 0 do 23.
-- Maska delovnega časa vsebuje ure od odpiranja do zapiranja brez končne ure.
-- Maska zapor je unija vseh veljavnih enkratnih in ponavljajočih se zapor.
-- Maska zasedenosti vsebuje aktivno rezervirane ure; maska preteklih terminov vsebuje ure, katerih začetek ni več v prihodnosti.
+**Vhodni podatki** so obdobje, delovni čas terena s ceno, enkratne in ponavljajoče se zapore ter zasedenost po dnevih.
 
-```text
-prosti = delovni & ~(zapore | zasedeni | pretekli)
+**Rezultat** za vsak dan z veljavnim delovnim časom je zapis `DnevnaRazpolozljivost`. Vsebuje uro odprtja, uro zaprtja, ceno in seznam enournih terminov. Vsak termin ima polja `prost`, `razlog` in `id`.
+
+#### Predstavitev podatkov
+
+| Podatek | Predstavitev v aplikaciji |
+|---|---|
+| Dnevi delovnega časa in ponavljajočih se zapor | Bitna maska. Dnevu `d` pripada bit `d − 1`. Ponedeljek je na mestu 0, nedelja na mestu 6. Maska delovnikov je 31, maska vikenda 96. |
+| Ure posamezne zapore | Bitna maska. Uri `h` pripada bit `h` od 0 do 23. |
+| Delovni čas | Interval od odprtja do zaprtja. Ob uri zaprtja se nov termin ne začne. |
+| Zasedenost | Seznam parov `(ura, rezervacijaId)` za posamezen teren in datum. Identifikator omogoča prikaz imena igralca v dnevnem urniku. |
+
+Aplikacija ob branju dokumentov iz Firestore pretvori sezname dni in ure zapor v bitne maske. Za preverjanje dneva uporabi izraz `(dneviMaska & (1 << (d − 1))) != 0`, za preverjanje ure zapore pa `(maska & (1 << h)) != 0`.
+
+#### Izračun za posamezen dan
+
+1. Storitev izbere prvi zapis delovnega časa, ki velja za izbrani dan v tednu. Če ustreznega zapisa ni ali je interval neveljaven, za ta dan ne ustvari seznama terminov.
+2. Za vsako uro od odprtja do zaprtja ustvari prost termin. Indeks termina izračuna kot `ura − odpiranje`.
+3. Najprej upošteva ponavljajoče se zapore, ki veljajo za ta dan v tednu, nato enkratne zapore za izbrani datum. Pri vsaki zaprti uri nastavi `prost` na `false` in shrani razlog zapore.
+4. Za vsako rezervacijo znotraj delovnega časa preveri, ali je termin še prost. Če je, nastavi `prost` na `false`, razlog na »Rezervirano« in `id` na identifikator rezervacije. Če je termin že zaprt, obdrži oznako zapore.
+
+```mermaid
+flowchart TD
+    A[Izberi teren in dan] --> B{Veljaven delovni čas?}
+    B -->|Ne| C[Dan brez terminov]
+    B -->|Da| D[Ustvari proste termine]
+    D --> E[Uporabi ponavljajoče se zapore]
+    E --> F[Uporabi enkratne zapore]
+    F --> G[Označi rezervacije na še prostih terminih]
+    G --> H[Shrani dnevno razpoložljivost]
 ```
 
-Primer: teren je odprt od 8 do 14, zapora velja ob 12, rezervacija ob 10. Za prihodnji dan so prosti termini 8, 9, 11 in 13.
+#### Izbira termina na zaslonu »Termini«
 
-Robni primeri: neaktiven teren, manjkajoč urnik, prekrivajoči se urniki (neveljavni podatki), več zapor, popolna zasedenost in sprememba časovnega pasu naprave. Pri prehodu na poletni/zimski čas se neobstoječe ali dvoumne lokalne ure ne ponujajo; običajni urniki se začnejo po teh urah. Odjemalski izračun je namenjen prikazu; ponovno avtoritativno preverjanje vseh pogojev ob rezervaciji še ni izvedeno.
+Zaslon primerja začetek termina s trenutnim časom naprave. Igralec lahko izbere termin samo, če je prost in se še ni začel. Zaslon čas ponovno preveri ob dotiku. Tako lahko dnevni urnik še vedno prikazuje že začete rezervacije.
 
----
+**Primer za prihodnji dan.** Teren je odprt od 8.00 do 14.00. Ob 10.00 je rezerviran, ob 12.00 pa zaprt zaradi vzdrževanja.
+
+| Začetek | 8.00 | 9.00 | 10.00 | 11.00 | 12.00 | 13.00 |
+|---|---|---|---|---|---|---|
+| Indeks | 0 | 1 | 2 | 3 | 4 | 5 |
+| Stanje | Prosto | Prosto | Rezervirano | Prosto | Zaprto | Prosto |
+
+Če igralec odpove rezervacijo ob 10.00, se po odstranitvi zapisa zasedenosti termin sprosti, če zanj ne velja zapora.
+
+**Omejitve.** Pri prekrivanju delovnih časov storitev uporabi prvi ustrezni zapis. Posebna obravnava sprememb časovnega pasu naprave in prehodov med poletnim in zimskim časom ni potrjena. Ob rezervaciji transakcija preveri zasedenost. Strežniško preverjanje vseh pogojev, vključno s ceno, delovnim časom in zaporami, še ni dokončano.
 
 ## 9. Sledljivost
 
-‹Tabelo posodabljajte med razvojem. Na zagovoru po njej pregledamo, kaj deluje. Zgodba je »narejena« šele, ko so njeni scenariji preverjeni.›
 
 | Zgodba | Prioriteta | Zasloni | Preverjanje | Stanje |
 |---|---|---|---|---|
@@ -904,10 +907,15 @@ Robni primeri: neaktiven teren, manjkajoč urnik, prekrivajoči se urniki (nevel
 | US-03	| Must | Termini | Ročni test po scenarijih | V delu |
 | US-04 | Must | Povzetek rezervacije | Ročni test po scenarijih | Implementirano; vsi scenariji še niso preverjeni |
 | US-05 | Must | Moje rezervacije | Ročni test po scenarijih | Implementirano; vsi scenariji še niso preverjeni |
-| US-06	| Must | Moje rezervacije | Ročni test po scenarijih | Načrtovano |
-| US-07	| Must | Dnevni urnik | Ročni test po scenarijih | Načrtovano |
+| US-06	| Must | Moje rezervacije | Ročni test po scenarijih | Delno implementirano |
+| US-07	| Must | Dnevni urnik | Ročni test po scenarijih | Delno implementirano |
 
 ---
+
+### Preostala opravila za različico 0.9
+
+- **US-06** — Trenutno lahko igralec odpove rezervacijo do začetka termina. V aplikaciji in pravilih Firestore je treba uveljaviti dvourni rok in prikazati obvestilo ob prepozni odpovedi. Za termin ob 18.00 mora biti odpoved ob 16.00 dovoljena, ob 16.01 pa zavrnjena.
+- **US-07** — Urnik poveže zasedene termine z imeni igralcev prek identifikatorja rezervacije. Dodati je treba obvestilo »Ni rezervacij« za izbrani šport in dan. Mreža mora ostati vidna, zapore pa označene. Na dveh napravah je treba preveriti, ali se ime ob rezervaciji prikaže in ob odpovedi izgine brez ročnega osveževanja.
 
 ## 10. Zgodovina sprememb
 
@@ -921,22 +929,7 @@ Robni primeri: neaktiven teren, manjkajoč urnik, prekrivajoči se urniki (nevel
 | 0.6 | 2026-12-12 | Posodobitev podatkovnega modela. |
 | 0.7 | 2026-12-12 | Ciljni model urnikov in zapor, ločena zasedenost, načrt strežniškega preverjanja, arhitektura in algoritmi. |
 | 0.8 | 2026-12-14 | Izračun razpoložljivosti, transakcijsko ustvarjanje rezervacij, povezani dokumenti zasedenosti, pregled rezervacij in zgodovine, nova navigacija ter posodobitev arhitekture. |
+| 0.9 | 2026-12-15 | Odpoved rezervacije s sprostitvijo termina, posodobljena pravila Firestore in dnevni urnik s sprotnim prikazom imen igralcev. |
+| 0.9.1 | 2026-12-16 | Uskladitev opisa izračuna prostih terminov z izvedbo v storitvi AvailabilityService in na zaslonu Termini. |
 
 ---
-
-## Kontrolni seznam pred oddajo
-
-‹Pred oddajo preverite in nato ta razdelek pobrišite.›
-
-- [ ] Dokument je v repozitoriju kot `docs/SPECIFIKACIJA.md`, repozitorij je javen, `README.md` kaže nanj.
-- [ ] Uvod ima vloge, obseg in seznam »izven obsega«.
-- [ ] Vsaka zgodba ima oznako, del »da …«, prioriteto MoSCoW in vsaj dva scenarija Given / When / Then.
-- [ ] Nefunkcionalne zahteve so merljive in vključujejo varnost, zasebnost in dovoljenja.
-- [ ] Vsak zaslon ima skico in seznam zgodb, ki jih pokriva.
-- [ ] Diagram konteksta C4 in diagram plasti aplikacije. Diagram vsebnikov, če ima aplikacija strežnik ali zunanje storitve.
-- [ ] Podatkovni model (ER diagram ali shema dokumentov) in tabela atributov za vsako entiteto. Jasno je, kje so podatki shranjeni.
-- [ ] Vsak zunanji API ima primer zahteve in odgovora ter opis napak. Lasten strežnik: `docs/openapi.yaml`.
-- [ ] Vsaj en sekvenčni diagram, z oddaljenimi podatki vsaj dva. Diagram stanj za objekte s statusi, algoritmi z vhodom, izhodom, pravilom in primerom.
-- [ ] Razdelki »(če velja)«, ki jih aplikacija nima, imajo en stavek, zakaj ne.
-- [ ] Tabela sledljivosti je posodobljena s trenutnim stanjem aplikacije.
-- [ ] Diagrami se na GitHubu pravilno izrišejo.
