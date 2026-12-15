@@ -5,7 +5,7 @@
 | **Člani** | Aleksander Seliškar |
 | **Repozitorij** | https://github.com/t1rony/zaigraj |
 | **Platforma in orodja** | Android in iOS, Flutter, Firebase |
-| **Različica dokumenta** | 0.9.1, 2026-12-16 |
+| **Različica dokumenta** | 0.9.2, 2026-12-16 |
 
 ---
 
@@ -137,7 +137,9 @@ Scenario: Pretekli termini
   Given je ura 17:30
   When igralec izbere današnji dan
   Then termini pred 18:00 niso prikazani
+```
 
+```gherkin
 Scenario: Zapora terena
   Given je teren odprt od 8:00 do 22:00 in ima zaporo od 12:00 do 13:00
   When igralec izbere dan, za katerega velja zapora
@@ -519,7 +521,7 @@ flowchart LR
 
 ### 4.2 Zasloni
 
-Skice oziroma posnetki dejanskih zaslonov še niso priloženi; pred oddajo jih je treba dodati v `docs/img/`.
+Skice prikazujejo razporeditev elementov na šestih zaslonih. Podatki so ponazoritveni. Vijolična polja v dnevnem urniku označujejo rezervacije.
 
 | Zaslon | Elementi | Pokriva |
 |---|---|---|
@@ -529,6 +531,30 @@ Skice oziroma posnetki dejanskih zaslonov še niso priloženi; pred oddajo jih j
 | Povzetek rezervacije | Teren, datum, ura, cena, potrditev | US-04 |
 | Moje rezervacije | Zavihka Prihajajoče in Zgodovina, kartice rezervacij, gumb »Rezerviraj« in potrditveno okno za preklic | US-05, US-06 |
 | Dnevni urnik | Izbira športa in dneva, mreža terenov in ur, imena igralcev ter razlogi za zapore | US-07 |
+
+### 4.3 Prijava (US-02)
+
+![Skica zaslona Prijava](img/prijava.svg)
+
+### 4.4 Registracija (US-01)
+
+![Skica zaslona Registracija](img/registracija.svg)
+
+### 4.5 Termini (US-03)
+
+![Skica zaslona Termini](img/termini.svg)
+
+### 4.6 Povzetek rezervacije (US-04)
+
+![Skica zaslona Povzetek rezervacije](img/povzetek.svg)
+
+### 4.7 Moje rezervacije (US-05, US-06)
+
+![Skica zaslona Moje rezervacije](img/moje-rezervacije.svg)
+
+### 4.8 Dnevni urnik (US-07)
+
+![Skica zaslona Dnevni urnik](img/dnevni-urnik.svg)
 
 ---
 
@@ -931,5 +957,6 @@ Zaslon primerja začetek termina s trenutnim časom naprave. Igralec lahko izber
 | 0.8 | 2026-12-14 | Izračun razpoložljivosti, transakcijsko ustvarjanje rezervacij, povezani dokumenti zasedenosti, pregled rezervacij in zgodovine, nova navigacija ter posodobitev arhitekture. |
 | 0.9 | 2026-12-15 | Odpoved rezervacije s sprostitvijo termina, posodobljena pravila Firestore in dnevni urnik s sprotnim prikazom imen igralcev. |
 | 0.9.1 | 2026-12-16 | Uskladitev opisa izračuna prostih terminov z izvedbo v storitvi AvailabilityService in na zaslonu Termini. |
+| 0.9.2 | 2026-12-16 | Dodane skice šestih zaslonov in povezave z uporabniškimi zgodbami. |
 
 ---
