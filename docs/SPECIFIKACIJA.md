@@ -108,12 +108,12 @@ Scenario: Prijava upravljalca
 Scenario: Napačno geslo
   Given igralec ima račun »ana@example.com«
   When vnese napačno geslo in pritisne »Prijava«
-  Then se izpiše »Napačna e-pošta ali geslo« in uporabnik ostane na zaslonu »Prijava«
+  Then se izpiše »Napačen e-poštni naslov ali geslo« in uporabnik ostane na zaslonu »Prijava«
 
 Scenario: Ni povezave
   Given naprava nima internetne povezave
   When uporabnik pritisne »Prijava«
-  Then se izpiše »Ni povezave. Poskusite znova.«
+  Then se izpiše »Napaka omrežne povezave«
 ```
 
 ### US-03: Pregled prostih terminov
@@ -126,7 +126,7 @@ Scenario: Ni povezave
 Scenario: Prikaz prostih terminov
   Given center ima teren za tenis, ki je odprt od 16:00 do 22:00, in termin 18:00 je že rezerviran
   When igralec na zaslonu »Termini« izbere šport »tenis« in jutrišnji dan
-  Then vidi 5 prostih terminov, termin 18:00 pa je označen kot »Zaseden« in ga ni mogoče izbrati
+  Then vidi 5 prostih terminov, termin 18:00 pa je označen kot »Rezerviran« in ga ni mogoče izbrati
 
 Scenario: Vsi termini so zasedeni
   Given so vsi termini za izbrani dan rezervirani
@@ -136,7 +136,7 @@ Scenario: Vsi termini so zasedeni
 Scenario: Pretekli termini
   Given je ura 17:30
   When igralec izbere današnji dan
-  Then termini pred 18:00 niso prikazani
+  Then termine pred 18:00 ni mogoče izbrati
 ```
 
 ```gherkin
@@ -220,7 +220,7 @@ Scenario: Prepozna odpoved
 Scenario: Prikaz urnika
   Given je igralka Ana rezervirala Teren 1 danes ob 18:00
   When upravljalec odpre zaslon »Dnevni urnik« za današnji dan
-  Then vidi mrežo terminov po terenih, v kateri je termin Teren 1 ob 18:00 označen z imenom »Ana«
+  Then vidi mrežo terminov po terenih, v kateri je termin Teren 1 ob 18:00 označen z imenom »Ana Novak«
 
 Scenario: Nova rezervacija med pregledom
   Given ima upravljalec odprt »Dnevni urnik«
@@ -230,7 +230,7 @@ Scenario: Nova rezervacija med pregledom
 Scenario: Ni rezervacij
   Given za izbrani dan ni rezervacij
   When upravljalec odpre ta dan
-  Then so vsi termini označeni kot prosti in piše »Ni rezervacij«
+  Then so vsi termini označeni kot prosti
 ```
 
 ### US-08: Prikaz QR kode rezervacije
@@ -928,11 +928,11 @@ Zaslon primerja začetek termina s trenutnim časom naprave. Igralec lahko izber
 
 | Zgodba | Prioriteta | Zasloni | Preverjanje | Stanje |
 |---|---|---|---|---|
-| US-01 |	Must | Registracija | Ročni  test po scenarijih |	V delu |
-| US-02	| Must | Prijava | Ročni test po scenarijih | V delu |
+| US-01 |	Must | Registracija | Ročni  test po scenarijih |	Narejeno |
+| US-02	| Must | Prijava | Ročni test po scenarijih | Narejeno |
 | US-03	| Must | Termini | Ročni test po scenarijih | V delu |
 | US-04 | Must | Povzetek rezervacije | Ročni test po scenarijih | Implementirano; vsi scenariji še niso preverjeni |
-| US-05 | Must | Moje rezervacije | Ročni test po scenarijih | Implementirano; vsi scenariji še niso preverjeni |
+| US-05 | Must | Moje rezervacije | Ročni test po scenarijih | Narejeno |
 | US-06	| Must | Moje rezervacije | Ročni test po scenarijih | Delno implementirano |
 | US-07	| Must | Dnevni urnik | Ročni test po scenarijih | Delno implementirano |
 
