@@ -5,7 +5,7 @@
 | **Člani** | Aleksander Seliškar |
 | **Repozitorij** | https://github.com/t1rony/zaigraj |
 | **Platforma in orodja** | Android in iOS, Flutter, Firebase |
-| **Različica dokumenta** | 0.9.2, 2026-12-16 |
+| **Različica dokumenta** | 0.9.3, 2026-12-16 |
 
 ---
 
@@ -958,5 +958,6 @@ Zaslon primerja začetek termina s trenutnim časom naprave. Igralec lahko izber
 | 0.9 | 2026-12-15 | Odpoved rezervacije s sprostitvijo termina, posodobljena pravila Firestore in dnevni urnik s sprotnim prikazom imen igralcev. |
 | 0.9.1 | 2026-12-16 | Uskladitev opisa izračuna prostih terminov z izvedbo v storitvi AvailabilityService in na zaslonu Termini. |
 | 0.9.2 | 2026-12-16 | Dodane skice šestih zaslonov in povezave z uporabniškimi zgodbami. |
+| 0.9.3 | 2026-12-16 | Preverjeno stanje. Narejeno US-01, US-02, US-05 |
 
 ---
