@@ -97,7 +97,7 @@ class _PrijavaScreenState extends State<PrijavaScreen> {
                 errorText:
                     _passwordController.text.isNotEmpty &&
                         !_auth.isPasswordValid(password)
-                    ? 'Geslo mora imeti vsaj 6 znakov'
+                    ? 'Geslo mora imeti vsaj 8 znakov'
                     : null,
               ),
               textInputAction: TextInputAction.done,

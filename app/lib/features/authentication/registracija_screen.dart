@@ -160,7 +160,7 @@ class _RegistracijaScreenState extends State<RegistracijaScreen> {
                 labelText: 'Geslo',
                 errorText:
                     password.isNotEmpty && !_auth.isPasswordValid(password)
-                    ? 'Geslo mora imeti vsaj 6 znakov'
+                    ? 'Geslo mora imeti vsaj 8 znakov'
                     : null,
               ),
               textInputAction: TextInputAction.next,

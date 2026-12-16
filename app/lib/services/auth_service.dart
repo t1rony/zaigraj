@@ -159,7 +159,7 @@ class AuthService extends ChangeNotifier {
     return RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email.trim());
   }
 
-  bool isPasswordValid(String password) => password.length >= 6;
+  bool isPasswordValid(String password) => password.length >= 8;
 
   bool isEmailAndPasswordValid({
     required String email,
