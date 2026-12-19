@@ -1,16 +1,10 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zaigraj/features/authentication/prijava_screen.dart';
-import 'package:zaigraj/features/authentication/registracija_screen.dart';
-import 'package:zaigraj/features/reservations/termini_screen.dart';
-import 'package:zaigraj/features/reservations/povzetek_rezervacije_screen.dart';
-import 'package:zaigraj/features/reservations/moje_rezervacije_screen.dart';
-import 'package:zaigraj/features/management/dnevni_urnik_screen.dart';
-import 'package:zaigraj/models/rezervacija_model.dart';
-import 'package:zaigraj/services/auth_service.dart';
-import 'package:zaigraj/models/user_model.dart';
+import 'package:zaigraj/features/screens.dart';
+import 'package:zaigraj/src/services/auth_service.dart';
+import 'package:zaigraj/src/models/rezervacija.dart' show RezervacijaOsnutek;
 
-final _auth = AuthService.instance;
+final _auth = AuthService();
 
 final router = GoRouter(
   debugLogDiagnostics: true,
@@ -22,17 +16,17 @@ final router = GoRouter(
       return null;
     }
 
-    final user = _auth.currentUser;
-    final appUser = _auth.userData;
+    // final user = _auth.currentUser;
+    // final appUser = _auth.userData;
     final location = state.matchedLocation;
 
     final isAuthPage = location == '/prijava' || location == '/registracija';
 
-    if (user == null || appUser == null) {
+    if (!_auth.isLoggedIn) {
       return isAuthPage ? null : '/prijava';
     }
 
-    final isPlayer = appUser.vloga == UserRole.igralec;
+    final isPlayer = _auth.isPlayer;
 
     debugPrint('Role: ${_auth.userData?.vloga}');
     debugPrint('Location: ${state.matchedLocation}');

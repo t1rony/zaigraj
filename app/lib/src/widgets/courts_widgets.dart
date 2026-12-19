@@ -1,12 +1,12 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:zaigraj/models/court_model.dart';
-import 'package:zaigraj/services/availability_service.dart';
-import 'package:zaigraj/services/court_service.dart';
-import 'package:zaigraj/widgets/app_bar.dart';
+import 'package:zaigraj/src/models/teren.dart';
+import 'package:zaigraj/src/services/availability_service.dart';
+import 'package:zaigraj/src/services/court_service.dart';
+import 'package:zaigraj/src/widgets/app_bar.dart';
 
 typedef TerminiBuilder = Widget Function(
   BuildContext context,
-  List<Court> courts,
+  List<Teren> courts,
   DateTime datum,
   AvailabilityService availability,
 );
@@ -28,7 +28,7 @@ class DanTedenTerminiScreen extends StatefulWidget {
 class _DanTedenTerminiScreenState extends State<DanTedenTerminiScreen> {
   // Services
 
-  final _courts = CourtService.instance;
+  final _courts = CourtService();
   final _availability = AvailabilityService();
 
   late final AppLifecycleListener _lifecycleListener;
@@ -96,7 +96,7 @@ class _DanTedenTerminiScreenState extends State<DanTedenTerminiScreen> {
 
   // Getters
 
-  List<Court> get _selectedCourts => _courts.tereni[_selectedSport] ?? [];
+  List<Teren> get _selectedCourts => _courts.tereni[_selectedSport] ?? [];
 
   bool get _isWeekLowerBound => !_weekStart.isAfter(_currentWeek);
 
@@ -332,7 +332,7 @@ class _DanTedenTerminiScreenState extends State<DanTedenTerminiScreen> {
 
   Widget _buildAvailability() {
     return ListenableBuilder(
-      listenable: _availability,
+      listenable: Listenable.merge([_courts, _availability]),
       builder: (context, child) {
         if (_courts.isLoading || _availability.isLoading) {
           return const Center(child: CircularProgressIndicator());
@@ -340,7 +340,7 @@ class _DanTedenTerminiScreenState extends State<DanTedenTerminiScreen> {
 
         if (_courts.error != null || _availability.error != null) {
           debugPrint(
-            "${_courts.error} Courts ali ${_availability.error} Avail",
+            '${_courts.error} Courts ali ${_availability.error} Avail',
           );
           return const Center(child: Text('Napaka pri nalaganju terminov.'));
         }

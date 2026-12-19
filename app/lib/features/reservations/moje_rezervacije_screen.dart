@@ -1,24 +1,22 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
-import 'package:zaigraj/models/rezervacija_model.dart';
-import 'package:zaigraj/services/reservation_service.dart';
-import 'package:zaigraj/widgets/app_bar.dart';
-import 'package:zaigraj/widgets/rezervacija_card.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zaigraj/src/models/rezervacija.dart';
+import 'package:zaigraj/src/services/reservation_service.dart';
+import 'package:zaigraj/src/utils/result_failure.dart';
+import 'package:zaigraj/src/widgets/app_bar.dart';
+import 'package:zaigraj/src/widgets/rezervacija_card.dart';
 
 class MojeRezervacijeScreen extends StatefulWidget {
   const MojeRezervacijeScreen({super.key});
 
   @override
-  State<MojeRezervacijeScreen> createState() =>
-      _MojeRezervacijeScreenState();
+  State<MojeRezervacijeScreen> createState() => _MojeRezervacijeScreenState();
 }
 
-class _MojeRezervacijeScreenState
-    extends State<MojeRezervacijeScreen> {
-
-  final _reservationService = ReservationService.instance;
+class _MojeRezervacijeScreenState extends State<MojeRezervacijeScreen> {
+  final _reservationService = ReservationService();
 
   late final Stream<List<Rezervacija>> _reservationStream;
   late final Timer _timer;
@@ -35,7 +33,7 @@ class _MojeRezervacijeScreenState
         title: const Text('Preklic rezervacije'),
         content: Text(
           'Ali res želite preklicati rezervacijo '
-              'za ${rezervacija.courtIme}?',
+          'za ${rezervacija.courtIme}?',
         ),
         actions: [
           TextButton(
@@ -60,52 +58,40 @@ class _MojeRezervacijeScreenState
       _cancelling.add(id);
     });
 
-    try {
-      await _reservationService.cancelReservation(id);
+    final result = await _reservationService.cancelReservation(id);
 
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Rezervacija je preklicana.'),
-        ),
-      );
-    } catch (e) {
-      if (!mounted) return;
-
-      debugPrint('Cancellation error: $e');
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            e is StateError
-                ? e.message
-                : 'Napaka pri preklicu rezervacije.',
-          ),
-        ),
-      );
-    } finally {
-      if (mounted) {
-        setState(() {
-          _cancelling.remove(id);
-        });
-      }
+    if (!mounted) {
+      _cancelling.remove(id);
+      return;
     }
+
+    switch (result) {
+      case Success():
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Rezervacija je preklicana.')),
+        );
+      case Failure(:final error, :final stackTrace):
+        debugPrint('Cancellation error: $error');
+        debugPrintStack(stackTrace: stackTrace);
+
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(result.toUserMessage())));
+    }
+
+    setState(() {
+      _cancelling.remove(id);
+    });
   }
 
   @override
   void initState() {
     super.initState();
 
-    _reservationStream =
-        _reservationService.watchMyReservations();
+    _reservationStream = _reservationService.watchMyReservations();
 
-    _timer = Timer.periodic(
-      const Duration(minutes: 1),
-          (_) {
-        if (mounted) setState(() {});
-      },
-    );
+    _timer = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (mounted) setState(() {});
+    });
   }
 
   @override
@@ -135,30 +121,22 @@ class _MojeRezervacijeScreenState
           icon: const Icon(Icons.add),
           label: const Text('Rezerviraj'),
         ),
-
         body: StreamBuilder<List<Rezervacija>>(
           stream: _reservationStream,
           builder: (context, snapshot) {
-
             if (snapshot.hasError) {
-              debugPrint(
-                'Reservation stream error: ${snapshot.error}',
-              );
+              debugPrint('Reservation stream error: ${snapshot.error}');
 
               return _buildEmptyState(
                 icon: Icons.error_outline,
                 title: 'Napaka pri nalaganju',
-                description:
-                'Rezervacij ni bilo mogoče pridobiti.',
+                description: 'Rezervacij ni bilo mogoče pridobiti.',
               );
             }
 
-            if (snapshot.connectionState ==
-                ConnectionState.waiting &&
+            if (snapshot.connectionState == ConnectionState.waiting &&
                 !snapshot.hasData) {
-              return const Center(
-                child: CircularProgressIndicator(),
-              );
+              return const Center(child: CircularProgressIndicator());
             }
 
             final rezervacije = snapshot.data ?? [];
@@ -175,14 +153,8 @@ class _MojeRezervacijeScreenState
 
             return TabBarView(
               children: [
-                _buildReservationList(
-                  prihajajoce,
-                  isHistory: false,
-                ),
-                _buildReservationList(
-                  zgodovina,
-                  isHistory: true,
-                ),
+                _buildReservationList(prihajajoce, isHistory: false),
+                _buildReservationList(zgodovina, isHistory: true),
               ],
             );
           },
@@ -192,14 +164,12 @@ class _MojeRezervacijeScreenState
   }
 
   Widget _buildReservationList(
-      List<Rezervacija> rezervacije, {
-        required bool isHistory,
-      }) {
+    List<Rezervacija> rezervacije, {
+    required bool isHistory,
+  }) {
     if (rezervacije.isEmpty) {
       return _buildEmptyState(
-        icon: isHistory
-            ? Icons.history
-            : Icons.calendar_month_outlined,
+        icon: isHistory ? Icons.history : Icons.calendar_month_outlined,
         title: isHistory
             ? 'Ni preteklih rezervacij'
             : 'Ni prihajajočih rezervacij',
@@ -212,10 +182,7 @@ class _MojeRezervacijeScreenState
     return ListView.separated(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
       itemCount: rezervacije.length,
-
-      separatorBuilder: (context, index) =>
-      const SizedBox(height: 12),
-
+      separatorBuilder: (context, index) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
         final rezervacija = rezervacije[index];
 
@@ -244,22 +211,14 @@ class _MojeRezervacijeScreenState
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              icon,
-              size: 64,
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-
+            Icon(icon, size: 64, color: theme.colorScheme.onSurfaceVariant),
             const SizedBox(height: 20),
-
             Text(
               title,
               style: theme.textTheme.titleLarge,
               textAlign: TextAlign.center,
             ),
-
             const SizedBox(height: 8),
-
             Text(
               description,
               style: theme.textTheme.bodyMedium?.copyWith(
@@ -267,11 +226,7 @@ class _MojeRezervacijeScreenState
               ),
               textAlign: TextAlign.center,
             ),
-
-            if (action != null) ...[
-              const SizedBox(height: 24),
-              action,
-            ],
+            if (action != null) ...[const SizedBox(height: 24), action],
           ],
         ),
       ),

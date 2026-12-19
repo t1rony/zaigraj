@@ -1,7 +1,6 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zaigraj/services/auth_service.dart';
-import 'package:firebase_auth/firebase_auth.dart';
+import 'package:zaigraj/src/utils/result_failure.dart';
 
 class PrijavaScreen extends StatefulWidget {
   const PrijavaScreen({super.key});
@@ -11,7 +10,7 @@ class PrijavaScreen extends StatefulWidget {
 }
 
 class _PrijavaScreenState extends State<PrijavaScreen> {
-  final _auth = AuthService.instance;
+  final _auth = AuthService();
 
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
@@ -44,19 +43,27 @@ class _PrijavaScreenState extends State<PrijavaScreen> {
       _errorMessage = null;
     });
 
-    try {
-      await _auth.login(_emailController.text.trim(), _passwordController.text);
+    final result = await _auth.login(
+      _emailController.text.trim(),
+      _passwordController.text,
+    );
 
-      if (!mounted) return;
-    } on FirebaseAuthException catch (e) {
-      if (!mounted) return;
-      setState(() => _errorMessage = _auth.errorMessage(e.code));
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
+    if (!mounted) return;
+
+    switch (result) {
+      case Success():
+      // Navigate if your router doesn't automatically redirect on auth state.
+        break;
+      case Failure(:final error, :final stackTrace):
+        debugPrint('Login failed: $error');
+        debugPrintStack(stackTrace: stackTrace);
+        setState(() => _errorMessage = result.toUserMessage());
     }
+
+    setState(() => _isLoading = false);
   }
 
-  bool get _isValid => _auth.isEmailAndPasswordValid(
+  bool get _isValid => isEmailAndPasswordValid(
     email: _emailController.text,
     password: _passwordController.text,
   );
@@ -80,7 +87,7 @@ class _PrijavaScreenState extends State<PrijavaScreen> {
                 labelText: 'E-pošta',
                 errorText:
                     _emailController.text.isNotEmpty &&
-                        !_auth.isEmailValid(email)
+                        !isEmailValid(email)
                     ? 'Neveljaven e-poštni naslov'
                     : null,
               ),
@@ -96,7 +103,7 @@ class _PrijavaScreenState extends State<PrijavaScreen> {
                 labelText: 'Geslo',
                 errorText:
                     _passwordController.text.isNotEmpty &&
-                        !_auth.isPasswordValid(password)
+                        !isPasswordValid(password)
                     ? 'Geslo mora imeti vsaj 8 znakov'
                     : null,
               ),

@@ -1,18 +1,17 @@
 import 'package:material_ui/material_ui.dart';
-
+import 'package:zaigraj/src/widgets/loading_overlay.dart';
 import 'routing/router.dart';
 import 'theme/theme.dart';
 import 'theme/util.dart';
-
-import 'package:zaigraj/services/auth_service.dart';
-import 'package:zaigraj/widgets/loading_overlay.dart';
+import 'package:zaigraj/src/services/auth_service.dart';
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final auth = AuthService.instance;
+    final auth = AuthService();
+    // final auth = AuthService.instance;
     final brightness = View.of(context).platformDispatcher.platformBrightness;
 
     // Retrieves the default theme for the platform

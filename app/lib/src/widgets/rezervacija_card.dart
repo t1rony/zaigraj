@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:zaigraj/models/rezervacija_model.dart';
+import 'package:zaigraj/src/models/rezervacija.dart';
 
 class RezervacijaCard extends StatelessWidget {
   final Rezervacija rezervacija;

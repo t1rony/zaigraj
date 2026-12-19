@@ -1,10 +1,8 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:zaigraj/models/court_model.dart';
+import 'package:cloud_firestore/cloud_firestore.dart'
+    show DocumentSnapshot, SnapshotOptions, Timestamp, FieldValue;
+import 'package:zaigraj/src/models/teren.dart' show Teren;
 
-enum StatusRezervacije {
-  aktivna,
-  odpovedana,
-}
+enum StatusRezervacije { aktivna, odpovedana }
 
 class Rezervacija {
   // Identifikacija
@@ -47,9 +45,9 @@ class Rezervacija {
   });
 
   factory Rezervacija.fromFirestore(
-      DocumentSnapshot<Map<String, dynamic>> snapshot,
-      SnapshotOptions? options,
-      ) {
+    DocumentSnapshot<Map<String, dynamic>> snapshot,
+    SnapshotOptions? options,
+  ) {
     final data = snapshot.data();
 
     if (data == null) {
@@ -86,26 +84,20 @@ class Rezervacija {
       'cena': cena,
       'status': status.name,
       'ustvarjeno': FieldValue.serverTimestamp(),
-      'odpovedano': odpovedano == null
-          ? null
-          : Timestamp.fromDate(odpovedano!),
+      'odpovedano': odpovedano == null ? null : Timestamp.fromDate(odpovedano!),
       'zasedenostId': zasedenostId,
     };
   }
 
   DateTime get konec => zacetek.add(const Duration(hours: 1));
 
-  bool get jeAktivna =>
-      status == StatusRezervacije.aktivna;
+  bool get jeAktivna => status == StatusRezervacije.aktivna;
 
-  bool get jeZakljucena =>
-      jeAktivna && !konec.isAfter(DateTime.now());
+  bool get jeZakljucena => jeAktivna && !konec.isAfter(DateTime.now());
 
-  bool get jePrihajajoca =>
-      jeAktivna && !jeZakljucena;
+  bool get jePrihajajoca => jeAktivna && !jeZakljucena;
 
-  bool get jePreklicljiva =>
-      jeAktivna && zacetek.isAfter(DateTime.now());
+  bool get jePreklicljiva => jeAktivna && zacetek.isAfter(DateTime.now());
 
   String get prikazStatusa {
     if (!jeAktivna) return 'Preklicano';
@@ -117,7 +109,6 @@ class Rezervacija {
 }
 
 class Zasedenost {
-  final String zasedenostId;
   final String rezervacijaId;
   final String courtId;
   final DateTime datum;
@@ -125,16 +116,15 @@ class Zasedenost {
 
   const Zasedenost({
     required this.rezervacijaId,
-    required this.zasedenostId,
     required this.courtId,
     required this.datum,
     required this.zacetnaUra,
-});
+  });
 
   factory Zasedenost.fromFirestore(
-      DocumentSnapshot<Map<String, dynamic>> snapshot,
-      SnapshotOptions? options,
-      ) {
+    DocumentSnapshot<Map<String, dynamic>> snapshot,
+    SnapshotOptions? options,
+  ) {
     final data = snapshot.data();
 
     if (data == null) {
@@ -142,7 +132,6 @@ class Zasedenost {
     }
 
     return Zasedenost(
-      zasedenostId: snapshot.id,
       rezervacijaId: data['rezervacijaId'] as String,
       courtId: data['terenId'] as String,
       datum: DateTime.parse(data['datum'] as String),
@@ -161,7 +150,7 @@ class Zasedenost {
 }
 
 class RezervacijaOsnutek {
-  final Court termin;
+  final Teren termin;
   final DateTime datum;
   final int ura;
   final int cena;
@@ -170,8 +159,8 @@ class RezervacijaOsnutek {
     required this.termin,
     required this.datum,
     required this.ura,
-    required this.cena
-});
+    required this.cena,
+  });
 }
 
 String formatCena(int cena) {

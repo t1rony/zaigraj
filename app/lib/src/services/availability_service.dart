@@ -1,77 +1,63 @@
 import 'dart:async';
+import 'dart:collection';
 
 import 'package:flutter/foundation.dart';
-import 'package:zaigraj/models/court_model.dart';
-import 'package:zaigraj/models/rezervacija_model.dart';
-import 'package:zaigraj/services/court_service.dart';
-import 'package:zaigraj/services/reservation_service.dart';
+import 'package:zaigraj/src/models/teren.dart';
+import 'package:zaigraj/src/models/rezervacija.dart';
+import 'package:zaigraj/src/models/zapora.dart';
+import 'package:zaigraj/src/services/court_service.dart';
+import 'package:zaigraj/src/services/reservation_service.dart';
 
 typedef Termin = ({bool prost, String? razlog, String? id});
 
 typedef DnevnaRazpolozljivost = ({
-  int cena,
-  int odpiranje,
-  int zapiranje,
-  List<Termin> termini,
+int cena,
+int odpiranje,
+int zapiranje,
+List<Termin> termini,
 });
 
 class AvailabilityService extends ChangeNotifier {
-  final _courts = CourtService.instance;
-  final _reservations = ReservationService.instance;
+  final CourtService _courts = CourtService();
+  final ReservationService _reservations = ReservationService();
 
-  // Subscriptions
-  final _closureSubscriptions =
-  <String, StreamSubscription<List<Closure>>>{};
+  final Map<String, StreamSubscription<List<Zapora>>> _closureSubscriptions = {};
+  final Map<String, StreamSubscription<List<Zasedenost>>>
+  _occupancySubscriptions = {};
 
-  final _occupancySubscriptions =
-  <String, StreamSubscription<List<Zasedenost>>>{};
+  final Map<String, Map<DateTime?, List<Zapora>>> _zapore = {};
+  final Map<String, Map<DateTime, List<(int, String)>>> _zasedenost = {};
+  final Map<String, Map<DateTime, DnevnaRazpolozljivost>> _prostiTermini = {};
 
-  // Data
-  final _zapore = <String, Map<DateTime?, List<Closure>>>{};
-
-  final _zasedenost = <String, Map<DateTime, List<(int, String)>>>{};
-
-  final _prostiTermini =
-  <String, Map<DateTime, DnevnaRazpolozljivost>>{};
-
-  // State
-  final _pending = <String>{};
-  final _errors = <String, Object>{};
+  final Set<String> _pending = {};
+  final Map<String, Object> _errors = {};
 
   int _generation = 0;
   bool _disposed = false;
 
-  // Getters
   bool get isLoading => _pending.isNotEmpty;
 
   Object? get error => _errors.isEmpty ? null : _errors.values.first;
 
-  Map<DateTime, DnevnaRazpolozljivost>? getCourtAvailability(
-      String courtId,
-      ) {
-    return _prostiTermini[courtId];
+  Map<DateTime, DnevnaRazpolozljivost>? getCourtAvailability(String courtId) {
+    final days = _prostiTermini[courtId];
+    return days == null ? null : UnmodifiableMapView(days);
   }
 
-  DnevnaRazpolozljivost? getDayAvailability(
-      String courtId,
-      DateTime date,
-      ) {
+  DnevnaRazpolozljivost? getDayAvailability(String courtId, DateTime date) {
     return _prostiTermini[courtId]?[_dateOnly(date)];
   }
 
   Termin? getTermin(String courtId, DateTime date, int hour) {
     final day = getDayAvailability(courtId, date);
-
     if (day == null || hour < day.odpiranje || hour >= day.zapiranje) {
       return null;
     }
-
     return day.termini[hour - day.odpiranje];
   }
 
-  // Public methods
   Future<void> watchAvailability(
-      Iterable<Court> courts,
+      Iterable<Teren> courts,
       DateTime dayStart,
       DateTime dayEnd,
       ) async {
@@ -99,22 +85,18 @@ class AvailabilityService extends ChangeNotifier {
 
     for (final court in selectedCourts) {
       final id = court.courtId;
-
       final closureKey = '$id:closures';
       final occupancyKey = '$id:occupancy';
 
-      // Watch closures
       _closureSubscriptions[id] = _courts
           .watchClosures(id, dayStart, dayEnd)
           .listen(
             (zapore) {
           if (_disposed || generation != _generation) return;
 
-          final grouped = <DateTime?, List<Closure>>{};
-
+          final grouped = <DateTime?, List<Zapora>>{};
           for (final zapora in zapore) {
             final datum = zapora.datum;
-
             grouped
                 .putIfAbsent(
               datum == null ? null : _dateOnly(datum),
@@ -124,12 +106,10 @@ class AvailabilityService extends ChangeNotifier {
           }
 
           _zapore[id] = grouped;
-
           _errors.remove(closureKey);
           _pending.remove(closureKey);
 
           _recalculateIfReady(court, dayStart, dayEnd);
-
           notifyListeners();
         },
         onError: (Object error) {
@@ -138,13 +118,13 @@ class AvailabilityService extends ChangeNotifier {
 
           _errors[closureKey] = error;
           _pending.remove(closureKey);
+          _zapore.remove(id);
           _prostiTermini.remove(id);
 
           notifyListeners();
         },
       );
 
-      // Watch occupancy
       _occupancySubscriptions[id] = _reservations
           .watchOccupancy(id, dayStart, dayEnd)
           .listen(
@@ -152,7 +132,6 @@ class AvailabilityService extends ChangeNotifier {
           if (_disposed || generation != _generation) return;
 
           final grouped = <DateTime, List<(int, String)>>{};
-
           for (final termin in zasedenost) {
             final datum = _dateOnly(termin.datum);
             final ura = termin.zacetnaUra;
@@ -160,19 +139,14 @@ class AvailabilityService extends ChangeNotifier {
 
             if (ura < 0 || ura > 23) continue;
 
-            grouped.putIfAbsent(datum, () => [])
-            .add(
-                (ura, rezervacijaId)
-            );
+            grouped.putIfAbsent(datum, () => []).add((ura, rezervacijaId));
           }
 
           _zasedenost[id] = grouped;
-
           _errors.remove(occupancyKey);
           _pending.remove(occupancyKey);
 
           _recalculateIfReady(court, dayStart, dayEnd);
-
           notifyListeners();
         },
         onError: (Object error) {
@@ -181,6 +155,7 @@ class AvailabilityService extends ChangeNotifier {
 
           _errors[occupancyKey] = error;
           _pending.remove(occupancyKey);
+          _zasedenost.remove(id);
           _prostiTermini.remove(id);
 
           notifyListeners();
@@ -189,22 +164,18 @@ class AvailabilityService extends ChangeNotifier {
     }
   }
 
-  Future<void> watchWeek(Iterable<Court> courts, DateTime date) {
+  Future<void> watchWeek(Iterable<Teren> courts, DateTime date) {
     final start = _dateOnly(date);
-
     final end = DateTime(start.year, start.month, start.day + 6);
-
     return watchAvailability(courts, start, end);
   }
 
-  // Availability calculation
   void _recalculateIfReady(
-      Court court,
+      Teren court,
       DateTime dayStart,
       DateTime dayEnd,
       ) {
     final id = court.courtId;
-
     final closureKey = '$id:closures';
     final occupancyKey = '$id:occupancy';
 
@@ -219,7 +190,7 @@ class AvailabilityService extends ChangeNotifier {
   }
 
   void _recalculate(
-      Court court,
+      Teren court,
       DateTime dayStart,
       DateTime dayEnd,
       ) {
@@ -230,7 +201,6 @@ class AvailabilityService extends ChangeNotifier {
     final end = _dateOnly(dayEnd);
 
     final days = <DateTime, DnevnaRazpolozljivost>{};
-
     final repeatingClosures = zapore[null] ?? [];
 
     for (
@@ -240,7 +210,6 @@ class AvailabilityService extends ChangeNotifier {
     ) {
       final weekdayBit = 1 << (current.weekday - 1);
 
-      // 1. Find working hours for the current day.
       for (final delovniCas in court.delovniCasi) {
         if ((delovniCas.dneviMaska & weekdayBit) == 0) {
           continue;
@@ -260,11 +229,7 @@ class AvailabilityService extends ChangeNotifier {
         zapiranje: zapiranje,
         termini: List<Termin>.filled(
           zapiranje - odpiranje,
-          (
-          prost: true,
-          razlog: null,
-          id: null,
-          ),
+          (prost: true, razlog: null, id: null),
         ),
         );
 
@@ -272,30 +237,25 @@ class AvailabilityService extends ChangeNotifier {
       }
 
       final day = days[current];
-
-      // No working hours on this day.
       if (day == null) continue;
 
-      // 2. Apply recurring closures.
       for (final closure in repeatingClosures) {
         if ((closure.dneviMaska & weekdayBit) != 0) {
           _applyClosure(closure, day);
         }
       }
 
-      // 3. Apply date-specific closures.
-      for (final closure in zapore[current] ?? <Closure>[]) {
+      for (final closure in zapore[current] ?? <Zapora>[]) {
         _applyClosure(closure, day);
       }
 
-      // 4. Apply existing reservations.
       _applyOccupancy(zasedenost[current] ?? [], day);
     }
 
     _prostiTermini[court.courtId] = days;
   }
 
-  void _applyClosure(Closure closure, DnevnaRazpolozljivost day) {
+  void _applyClosure(Zapora closure, DnevnaRazpolozljivost day) {
     for (int hour = day.odpiranje; hour < day.zapiranje; hour++) {
       if ((closure.maska & (1 << hour)) != 0) {
         day.termini[hour - day.odpiranje] = (
@@ -318,7 +278,6 @@ class AvailabilityService extends ChangeNotifier {
       }
 
       final index = ura - day.odpiranje;
-
       if (day.termini[index].prost) {
         day.termini[index] = (
         prost: false,
@@ -329,7 +288,6 @@ class AvailabilityService extends ChangeNotifier {
     }
   }
 
-  // Helpers
   DateTime _dateOnly(DateTime date) {
     return DateTime(date.year, date.month, date.day);
   }
@@ -348,7 +306,6 @@ class AvailabilityService extends ChangeNotifier {
     );
   }
 
-  // Lifecycle
   @override
   void dispose() {
     _disposed = true;

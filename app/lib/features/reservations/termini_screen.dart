@@ -1,51 +1,43 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zaigraj/models/court_model.dart';
-import 'package:zaigraj/models/rezervacija_model.dart';
-import 'package:zaigraj/services/availability_service.dart';
-import 'package:zaigraj/widgets/courts_widgets.dart';
+import 'package:zaigraj/src/models/rezervacija.dart';
+import 'package:zaigraj/src/models/teren.dart';
+import 'package:zaigraj/src/services/availability_service.dart';
+import 'package:zaigraj/src/widgets/courts_widgets.dart';
 
 class TerminiScreen extends StatelessWidget {
   const TerminiScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return DanTedenTerminiScreen(title: "Termini",
-        terminiBuilder: _buildTermini
+    return DanTedenTerminiScreen(
+      title: "Termini",
+      terminiBuilder: _buildTermini,
     );
   }
 
-
   Widget _buildTermini(
-      BuildContext context,
-      List<Court> courts,
-      DateTime datum,
-      AvailabilityService availability,
-      ) {
+    BuildContext context,
+    List<Teren> courts,
+    DateTime datum,
+    AvailabilityService availability,
+  ) {
     return ListView.separated(
       itemCount: courts.length,
       separatorBuilder: (_, _) => const SizedBox(height: 8),
       itemBuilder: (context, index) {
-        return _buildCourtCard(
-          context,
-          courts[index],
-          datum,
-          availability,
-        );
+        return _buildCourtCard(context, courts[index], datum, availability);
       },
     );
   }
 
   Widget _buildCourtCard(
-      BuildContext context,
-      Court court,
-      DateTime datum,
-      AvailabilityService availability,
-      ) {
-    final day = availability.getDayAvailability(
-      court.courtId,
-      datum,
-    );
+    BuildContext context,
+    Teren court,
+    DateTime datum,
+    AvailabilityService availability,
+  ) {
+    final day = availability.getDayAvailability(court.courtId, datum);
 
     return Card(
       child: Padding(
@@ -53,10 +45,7 @@ class TerminiScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              court.ime,
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
+            Text(court.ime, style: Theme.of(context).textTheme.titleLarge),
             Text(
               '${court.sport} · ${court.igralci} igralcev',
               style: Theme.of(context).textTheme.bodyMedium,
@@ -71,7 +60,7 @@ class TerminiScreen extends StatelessWidget {
                 runSpacing: 4,
                 children: List.generate(
                   day.termini.length,
-                      (index) => _buildTimeSlot(
+                  (index) => _buildTimeSlot(
                     context,
                     court,
                     datum,
@@ -88,55 +77,42 @@ class TerminiScreen extends StatelessWidget {
   }
 
   Widget _buildTimeSlot(
-      BuildContext context,
-      Court court,
-      DateTime datum,
-      int hour,
-      int cena,
-      Termin termin,
-      ) {
+    BuildContext context,
+    Teren court,
+    DateTime datum,
+    int hour,
+    int cena,
+    Termin termin,
+  ) {
     final label = '${hour.toString().padLeft(2, '0')}:00';
 
     final isPast = _isPastSlot(datum, hour);
     final isAvailable = termin.prost && !isPast;
 
     return Tooltip(
-      message: isPast
-          ? 'Termin je potekel.'
-          : termin.razlog ?? label,
+      message: isPast ? 'Termin je potekel.' : termin.razlog ?? label,
       child: ActionChip(
         label: Text(label),
         onPressed: isAvailable
-            ? () => _selectTermin(
-          context,
-          court,
-          datum,
-          hour,
-          cena,
-        )
+            ? () => _selectTermin(context, court, datum, hour, cena)
             : null,
       ),
     );
   }
 
   bool _isPastSlot(DateTime datum, int hour) {
-    final slotStart = DateTime(
-      datum.year,
-      datum.month,
-      datum.day,
-      hour,
-    );
+    final slotStart = DateTime(datum.year, datum.month, datum.day, hour);
 
     return !slotStart.isAfter(DateTime.now());
   }
 
   void _selectTermin(
-      BuildContext context,
-      Court court,
-      DateTime datum,
-      int hour,
-      int cena,
-      ) {
+    BuildContext context,
+    Teren court,
+    DateTime datum,
+    int hour,
+    int cena,
+  ) {
     if (_isPastSlot(datum, hour)) return;
 
     final osnutek = RezervacijaOsnutek(
@@ -146,9 +122,6 @@ class TerminiScreen extends StatelessWidget {
       cena: cena,
     );
 
-    context.push(
-      '/player/povzetek-rezervacije',
-      extra: osnutek,
-    );
+    context.push('/player/povzetek-rezervacije', extra: osnutek);
   }
 }

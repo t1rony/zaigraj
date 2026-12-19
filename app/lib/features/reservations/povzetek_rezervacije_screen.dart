@@ -1,8 +1,9 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zaigraj/models/rezervacija_model.dart';
-import 'package:zaigraj/services/reservation_service.dart';
-import 'package:zaigraj/widgets/app_bar.dart';
+import 'package:zaigraj/src/models/rezervacija.dart';
+import 'package:zaigraj/src/services/reservation_service.dart';
+import 'package:zaigraj/src/utils/result_failure.dart' show Success, Failure;
+import 'package:zaigraj/src/widgets/app_bar.dart';
 
 class PovzetekRezervacijeScreen extends StatefulWidget {
   final RezervacijaOsnutek osnutek;
@@ -15,7 +16,7 @@ class PovzetekRezervacijeScreen extends StatefulWidget {
 }
 
 class _PovzetekRezervacijeScreenState extends State<PovzetekRezervacijeScreen> {
-  final _reservation_service = ReservationService.instance;
+  final _reservationService = ReservationService();
 
   bool _isSubmitting = false;
   String? _error;
@@ -30,35 +31,23 @@ class _PovzetekRezervacijeScreenState extends State<PovzetekRezervacijeScreen> {
       _error = null;
     });
 
-    try {
-      await _reservation_service.reserveCourt(_osnutek);
+    final result = await _reservationService.reserveCourt(_osnutek);
+    if (!mounted) return;
 
-      if (!mounted) return;
-
-      context.go('/player/moje-rezervacije');
-
-    } on StateError catch (e) {
-      if (!mounted) return;
-
-      setState(() {
-        _error = e.message;
-      });
-
-    } catch (e) {
-      debugPrint('Reservation error: $e');
-
-      if (!mounted) return;
-
-      setState(() {
-        _error = 'Rezervacije ni bilo mogoče ustvariti.';
-      });
-
-    } finally {
-      if (mounted) {
+    switch (result) {
+      case Success():
+        context.go('/player/moje-rezervacije');
+      case Failure(:final error, :final stackTrace):
+        debugPrintStack(
+          label: 'Reservation error: $error',
+          stackTrace: stackTrace,
+        );
         setState(() {
           _isSubmitting = false;
+          _error = error is StateError
+              ? error.message
+              : 'Rezervacije ni bilo mogoče ustvariti. Poskusite znova.';
         });
-      }
     }
   }
 
@@ -72,9 +61,22 @@ class _PovzetekRezervacijeScreenState extends State<PovzetekRezervacijeScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _buildReservationSummary(),
-
-            const Spacer(),
+            Expanded(
+              child: SingleChildScrollView(child: _buildReservationSummary()),
+            ),
+            if (_error case final message?)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    message,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                ),
+              ),
 
             _buildConfirmationButton(),
           ],

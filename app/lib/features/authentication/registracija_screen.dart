@@ -1,7 +1,6 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zaigraj/services/auth_service.dart';
+import 'package:zaigraj/src/utils/result_failure.dart';
 
 class RegistracijaScreen extends StatefulWidget {
   const RegistracijaScreen({super.key});
@@ -17,7 +16,7 @@ class _RegistracijaScreenState extends State<RegistracijaScreen> {
   final _passwordController = TextEditingController();
   final _repeatedPasswordController = TextEditingController();
 
-  final _auth = AuthService.instance;
+  final _auth = AuthService();
 
   bool _isLoading = false;
   String? _errorMessage;
@@ -55,11 +54,12 @@ class _RegistracijaScreenState extends State<RegistracijaScreen> {
       _passwordController.text == _repeatedPasswordController.text;
 
   bool get _isValid =>
-      _auth.isNameAndSurnameValid(
+      _passwordsMatch &&
+      isNameAndSurnameValid(
         name: _nameController.text,
         surname: _surnameController.text,
       ) &&
-      _auth.isEmailAndPasswordValid(
+      isEmailAndPasswordValid(
         email: _emailController.text,
         password: _passwordController.text,
       );
@@ -75,26 +75,26 @@ class _RegistracijaScreenState extends State<RegistracijaScreen> {
       _errorMessage = null;
     });
 
-    try {
-      await _auth.register(
-        name: name,
-        surname: surname,
-        email: email,
-        password: password,
-      );
+    final result = await _auth.register(
+      name: name,
+      surname: surname,
+      email: email,
+      password: password,
+    );
 
-      if (!mounted) return;
-    } on FirebaseException catch (e) {
-      if (!mounted) return;
+    if (!mounted) return;
 
-      setState(() {
-        _errorMessage = _auth.errorMessage(e.code);
-      });
-    } finally {
-      if (mounted) {
-        setState(() => _isLoading = false);
-      }
+    switch (result) {
+      case Success():
+        // Navigate if your router doesn't automatically redirect on auth state.
+        break;
+      case Failure(:final error, :final stackTrace):
+        debugPrint('Registration failed: $error');
+        debugPrintStack(stackTrace: stackTrace);
+        setState(() => _errorMessage = result.toUserMessage());
     }
+
+    setState(() => _isLoading = false);
   }
 
   @override
@@ -116,7 +116,7 @@ class _RegistracijaScreenState extends State<RegistracijaScreen> {
               controller: _nameController,
               decoration: InputDecoration(
                 labelText: 'Ime',
-                errorText: name.isNotEmpty && !_auth.isNameValid(name)
+                errorText: name.isNotEmpty && !isNameValid(name)
                     ? 'Neveljavno ime'
                     : null,
               ),
@@ -129,7 +129,7 @@ class _RegistracijaScreenState extends State<RegistracijaScreen> {
               controller: _surnameController,
               decoration: InputDecoration(
                 labelText: 'Priimek',
-                errorText: surname.isNotEmpty && !_auth.isNameValid(surname)
+                errorText: surname.isNotEmpty && !isNameValid(surname)
                     ? 'Neveljaven priimek'
                     : null,
               ),
@@ -143,7 +143,7 @@ class _RegistracijaScreenState extends State<RegistracijaScreen> {
               autocorrect: false,
               decoration: InputDecoration(
                 labelText: 'E-pošta',
-                errorText: email.isNotEmpty && !_auth.isEmailValid(email)
+                errorText: email.isNotEmpty && !isEmailValid(email)
                     ? 'Neveljaven e-poštni naslov'
                     : null,
               ),
@@ -159,7 +159,7 @@ class _RegistracijaScreenState extends State<RegistracijaScreen> {
               decoration: InputDecoration(
                 labelText: 'Geslo',
                 errorText:
-                    password.isNotEmpty && !_auth.isPasswordValid(password)
+                    password.isNotEmpty && !isPasswordValid(password)
                     ? 'Geslo mora imeti vsaj 8 znakov'
                     : null,
               ),

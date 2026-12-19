@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:zaigraj/services/auth_service.dart';
+import 'package:zaigraj/src/services/auth_service.dart';
 
 class PrijavljenAppBar extends StatelessWidget implements PreferredSizeWidget {
   const PrijavljenAppBar({
@@ -11,7 +11,7 @@ class PrijavljenAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   final String title;
   final double toolbarHeight;
-  static final _auth = AuthService.instance;
+  static final _auth = AuthService();
   final PreferredSizeWidget? bottom;
 
   @override

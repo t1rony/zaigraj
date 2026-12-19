@@ -1,4 +1,5 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_firestore/cloud_firestore.dart'
+    show DocumentSnapshot, SnapshotOptions, FieldValue;
 
 enum UserRole {
   upravitelj,
@@ -12,18 +13,14 @@ enum UserRole {
   }
 }
 
-enum Collections { uporabniki }
-
 class AppUser {
   // Fields
-  final String uid;
   final String ime;
   final String priimek;
   final String email;
   final UserRole vloga;
 
   const AppUser({
-    required this.uid,
     required this.ime,
     required this.priimek,
     required this.email,
@@ -31,9 +28,9 @@ class AppUser {
   });
 
   factory AppUser.fromFirestore(
-      DocumentSnapshot<Map<String, dynamic>> snapshot,
-      SnapshotOptions? options,
-      ) {
+    DocumentSnapshot<Map<String, dynamic>> snapshot,
+    SnapshotOptions? options,
+  ) {
     final data = snapshot.data();
 
     if (data == null) {
@@ -41,7 +38,6 @@ class AppUser {
     }
 
     return AppUser(
-      uid: snapshot.id,
       ime: data['ime'] as String,
       priimek: data['priimek'] as String,
       email: data['email'] as String,
