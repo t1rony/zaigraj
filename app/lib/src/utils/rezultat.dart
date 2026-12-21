@@ -2,10 +2,10 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:zaigraj/src/exceptions/reservation_exception.dart';
 
-export 'package:zaigraj/src/services/auth_service.dart';
+export 'package:zaigraj/src/services/storitev_prijave.dart';
 
-sealed class Result<T> {
-  const Result();
+sealed class Rezultat<T> {
+  const Rezultat();
 
   R fold<R>({
     required R Function(Object error, StackTrace stackTrace) onFailure,
@@ -18,29 +18,29 @@ sealed class Result<T> {
   }
 }
 
-final class Success<T> extends Result<T> {
+final class Success<T> extends Rezultat<T> {
   const Success(this.value);
   final T value;
 }
 
-extension SuccessUiMessage on Success<Object?> {
-  String toUserMessage() {
+extension SporociloUspeha on Success<Object?> {
+  String sporociloZaUporabnika() {
     debugPrint('Value $value');
     return "Uspeh.";
   }
 }
 
-final class Failure<T> extends Result<T> {
+final class Failure<T> extends Rezultat<T> {
   const Failure(this.error, this.stackTrace);
   final Object error;
   final StackTrace stackTrace;
 }
 
-extension FailureUiMessage on Failure<Object?> {
-  String toUserMessage() {
-    final currentError = error;
-    if (currentError is FirebaseAuthException) {
-      return switch (currentError.code) {
+extension SporociloNeuspeha on Failure<Object?> {
+  String sporociloZaUporabnika() {
+    final trenutnaNapaka = error;
+    if (trenutnaNapaka is FirebaseAuthException) {
+      return switch (trenutnaNapaka.code) {
         'email-already-in-use' => 'Račun s tem e-poštnim naslovom že obstaja',
         'invalid-email' => 'Neveljaven e-poštni naslov',
         'weak-password' => 'Geslo je prešibko',
@@ -50,23 +50,20 @@ extension FailureUiMessage on Failure<Object?> {
         'network-request-failed' => 'Napaka omrežne povezave',
         'permission-denied' => 'Dostop do podatkovne baze je zavrnjen',
         'incomplete-registration' =>
-          'Registracija ni dokončana. Račun morda že obstaja.',
-        _ => 'Prišlo je do napake (${currentError.code})',
+        'Registracija ni dokončana. Račun morda že obstaja.',
+        _ => 'Prišlo je do napake (${trenutnaNapaka.code})',
       };
     }
-    if (currentError is FirebaseException) {
-      return switch (currentError.code) {
-        'unavailable' =>
-        'Ni povezave. Rezervacija ni bila oddana.',
-        'deadline-exceeded' =>
-        'Čas za izvedbo zahteve je potekel.',
-        'permission-denied' =>
-        'Za to dejanje nimate dovoljenja.',
-        _ => 'Prišlo je do napake (${currentError.code}).',
+    if (trenutnaNapaka is FirebaseException) {
+      return switch (trenutnaNapaka.code) {
+        'unavailable' => 'Ni povezave. Rezervacija ni bila oddana.',
+        'deadline-exceeded' => 'Čas za izvedbo zahteve je potekel.',
+        'permission-denied' => 'Za to dejanje nimate dovoljenja.',
+        _ => 'Prišlo je do napake (${trenutnaNapaka.code}).',
       };
     }
-    if (currentError is ReservationException) {
-      return currentError.message;
+    if (trenutnaNapaka is ReservationException) {
+      return trenutnaNapaka.message;
     }
 
     return 'Prišlo je do nepričakovane napake.';

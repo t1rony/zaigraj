@@ -2,11 +2,36 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zaigraj/src/models/rezervacija.dart';
 import 'package:zaigraj/src/models/teren.dart';
-import 'package:zaigraj/src/services/availability_service.dart';
+import 'package:zaigraj/src/services/storitev_razpolozljivosti.dart';
 import 'package:zaigraj/src/widgets/courts_widgets.dart';
 
 class TerminiScreen extends StatelessWidget {
   const TerminiScreen({super.key});
+
+  bool _hasAvailableSlots(
+      List<Teren> courts,
+      DateTime datum,
+      StoritevRazpolozljivosti availability,
+      ) {
+    for (final court in courts) {
+      final day = availability.razpolozljivostZaDan(
+        court.terenId,
+        datum,
+      );
+
+      if (day == null) continue;
+
+      for (final (index, termin) in day.termini.indexed) {
+        final hour = day.odpiranje + index;
+
+        if (termin.prost && !_isPastSlot(datum, hour)) {
+          return true;
+        }
+      }
+    }
+
+    return false;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -20,8 +45,14 @@ class TerminiScreen extends StatelessWidget {
     BuildContext context,
     List<Teren> courts,
     DateTime datum,
-    AvailabilityService availability,
+    StoritevRazpolozljivosti availability,
   ) {
+    if (!_hasAvailableSlots(courts, datum, availability)) {
+      return const Center(
+        child: Text('Za ta dan ni prostih terminov.'),
+      );
+    }
+
     return ListView.separated(
       itemCount: courts.length,
       separatorBuilder: (_, _) => const SizedBox(height: 8),
@@ -35,9 +66,9 @@ class TerminiScreen extends StatelessWidget {
     BuildContext context,
     Teren court,
     DateTime datum,
-    AvailabilityService availability,
+    StoritevRazpolozljivosti availability,
   ) {
-    final day = availability.getDayAvailability(court.courtId, datum);
+    final day = availability.razpolozljivostZaDan(court.terenId, datum);
 
     return Card(
       child: Padding(

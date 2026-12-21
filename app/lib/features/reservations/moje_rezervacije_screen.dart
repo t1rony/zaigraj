@@ -3,8 +3,8 @@ import 'dart:async';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zaigraj/src/models/rezervacija.dart';
-import 'package:zaigraj/src/services/reservation_service.dart';
-import 'package:zaigraj/src/utils/result_failure.dart';
+import 'package:zaigraj/src/services/storitev_rezervacij.dart';
+import 'package:zaigraj/src/utils/rezultat.dart';
 import 'package:zaigraj/src/widgets/app_bar.dart';
 import 'package:zaigraj/src/widgets/rezervacija_card.dart';
 
@@ -16,7 +16,7 @@ class MojeRezervacijeScreen extends StatefulWidget {
 }
 
 class _MojeRezervacijeScreenState extends State<MojeRezervacijeScreen> {
-  final _reservationService = ReservationService();
+  final _reservationService = StoritevRezervacij();
 
   late final Stream<List<Rezervacija>> _reservationStream;
   late final Timer _timer;
@@ -33,7 +33,7 @@ class _MojeRezervacijeScreenState extends State<MojeRezervacijeScreen> {
         title: const Text('Preklic rezervacije'),
         content: Text(
           'Ali res želite preklicati rezervacijo '
-          'za ${rezervacija.courtIme}?',
+          'za ${rezervacija.terenIme}?',
         ),
         actions: [
           TextButton(
@@ -58,7 +58,7 @@ class _MojeRezervacijeScreenState extends State<MojeRezervacijeScreen> {
       _cancelling.add(id);
     });
 
-    final result = await _reservationService.cancelReservation(id);
+    final result = await _reservationService.odpovejRezervacijo(id);
 
     if (!mounted) {
       _cancelling.remove(id);
@@ -75,7 +75,7 @@ class _MojeRezervacijeScreenState extends State<MojeRezervacijeScreen> {
         debugPrintStack(stackTrace: stackTrace);
 
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(result.toUserMessage())));
+            .showSnackBar(SnackBar(content: Text(result.sporociloZaUporabnika())));
     }
 
     setState(() {
@@ -87,7 +87,7 @@ class _MojeRezervacijeScreenState extends State<MojeRezervacijeScreen> {
   void initState() {
     super.initState();
 
-    _reservationStream = _reservationService.watchMyReservations();
+    _reservationStream = _reservationService.spremljajMojeRezervacije();
 
     _timer = Timer.periodic(const Duration(minutes: 1), (_) {
       if (mounted) setState(() {});
@@ -141,15 +141,12 @@ class _MojeRezervacijeScreenState extends State<MojeRezervacijeScreen> {
 
             final rezervacije = snapshot.data ?? [];
 
-            final prihajajoce = rezervacije
-                .where((r) => r.jePrihajajoca)
-                .toList();
+            final prihajajoce = <Rezervacija>[];
+            final zgodovina = <Rezervacija>[];
 
-            final zgodovina = rezervacije
-                .where((r) => !r.jePrihajajoca)
-                .toList()
-                .reversed
-                .toList();
+            for (final r in rezervacije) {
+              (r.jePrihajajoca ? prihajajoce : zgodovina).add(r);
+            }
 
             return TabBarView(
               children: [

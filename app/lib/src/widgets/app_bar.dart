@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:zaigraj/src/services/auth_service.dart';
+import 'package:zaigraj/src/services/storitev_prijave.dart';
 
 class PrijavljenAppBar extends StatelessWidget implements PreferredSizeWidget {
   const PrijavljenAppBar({
@@ -11,7 +11,7 @@ class PrijavljenAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   final String title;
   final double toolbarHeight;
-  static final _auth = AuthService();
+  static final _auth = StoritevPrijave();
   final PreferredSizeWidget? bottom;
 
   @override
@@ -35,7 +35,7 @@ class PrijavljenAppBar extends StatelessWidget implements PreferredSizeWidget {
         ListenableBuilder(
           listenable: _auth,
           builder: (context, _) {
-            final appUser = _auth.userData;
+            final appUser = _auth.profil;
             final initials = appUser != null
                 ? (appUser.ime[0] + appUser.priimek[0]).toUpperCase()
                 : null;
@@ -54,7 +54,7 @@ class PrijavljenAppBar extends StatelessWidget implements PreferredSizeWidget {
                     ),
                   ),
                 MenuItemButton(
-                  onPressed: _auth.logout,
+                  onPressed: _auth.odjava,
                   leadingIcon: const Icon(Icons.logout),
                   child: const Text('Odjava'),
                 ),

@@ -5,11 +5,7 @@ class RezervacijaCard extends StatelessWidget {
   final Rezervacija rezervacija;
   final VoidCallback? onCancel;
 
-  const RezervacijaCard({
-    super.key,
-    required this.rezervacija,
-    this.onCancel,
-  });
+  const RezervacijaCard({super.key, required this.rezervacija, this.onCancel});
 
   @override
   Widget build(BuildContext context) {
@@ -26,7 +22,6 @@ class RezervacijaCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
 
           children: [
-
             // Header
 
             Row(
@@ -34,22 +29,19 @@ class RezervacijaCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: Column(
-                    crossAxisAlignment:
-                    CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        rezervacija.courtIme,
+                        rezervacija.terenIme,
                         style: theme.textTheme.titleLarge,
                       ),
 
                       const SizedBox(height: 4),
 
                       Text(
-                        _formatSport(rezervacija.courtSport),
-                        style: theme.textTheme.bodyMedium
-                            ?.copyWith(
-                          color: theme
-                              .colorScheme.onSurfaceVariant,
+                        _formatSport(rezervacija.terenSport),
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ],
@@ -67,7 +59,6 @@ class RezervacijaCard extends StatelessWidget {
             const SizedBox(height: 12),
 
             // Reservation details
-
             _buildDetail(
               context,
               Icons.calendar_today_outlined,
@@ -80,7 +71,7 @@ class RezervacijaCard extends StatelessWidget {
               context,
               Icons.schedule,
               '${_formatTime(rezervacija.zacetek)} – '
-                  '${_formatTime(rezervacija.konec)}',
+              '${_formatTime(rezervacija.konec)}',
             ),
 
             const SizedBox(height: 12),
@@ -92,10 +83,7 @@ class RezervacijaCard extends StatelessWidget {
             ),
 
             // Cancellation action
-
-            if (rezervacija.jePreklicljiva &&
-                onCancel != null) ...[
-
+            if (rezervacija.jePrekljicljiva && onCancel != null) ...[
               const SizedBox(height: 12),
               const Divider(),
 
@@ -104,12 +92,22 @@ class RezervacijaCard extends StatelessWidget {
                 child: TextButton(
                   onPressed: onCancel,
                   style: TextButton.styleFrom(
-                    foregroundColor:
-                    theme.colorScheme.error,
+                    foregroundColor: theme.colorScheme.error,
                   ),
-                  child: const Text(
-                    'Prekliči rezervacijo',
-                  ),
+                  child: const Text('Prekliči rezervacijo'),
+                ),
+              ),
+            ] else if (rezervacija.jeAktivna &&
+                rezervacija.zacetek.isAfter(DateTime.now()) &&
+                !rezervacija.jePrekljicljiva) ...[
+              const SizedBox(height: 12),
+              const Divider(),
+              const SizedBox(height: 8),
+
+              Text(
+                'Odpoved je mogoča najpozneje 2 uri pred terminom.',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
             ],
@@ -130,12 +128,10 @@ class RezervacijaCard extends StatelessWidget {
       background = colors.errorContainer;
       foreground = colors.onErrorContainer;
       icon = Icons.cancel_outlined;
-
     } else if (rezervacija.jeZakljucena) {
       background = colors.surfaceContainerHighest;
       foreground = colors.onSurfaceVariant;
       icon = Icons.done_all;
-
     } else {
       background = colors.primaryContainer;
       foreground = colors.onPrimaryContainer;
@@ -143,10 +139,7 @@ class RezervacijaCard extends StatelessWidget {
     }
 
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 10,
-        vertical: 6,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
 
       decoration: BoxDecoration(
         color: background,
@@ -156,11 +149,7 @@ class RezervacijaCard extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            icon,
-            size: 16,
-            color: foreground,
-          ),
+          Icon(icon, size: 16, color: foreground),
 
           const SizedBox(width: 6),
 
@@ -177,29 +166,16 @@ class RezervacijaCard extends StatelessWidget {
     );
   }
 
-  Widget _buildDetail(
-      BuildContext context,
-      IconData icon,
-      String value,
-      ) {
+  Widget _buildDetail(BuildContext context, IconData icon, String value) {
     final theme = Theme.of(context);
 
     return Row(
       children: [
-        Icon(
-          icon,
-          size: 20,
-          color: theme.colorScheme.onSurfaceVariant,
-        ),
+        Icon(icon, size: 20, color: theme.colorScheme.onSurfaceVariant),
 
         const SizedBox(width: 12),
 
-        Expanded(
-          child: Text(
-            value,
-            style: theme.textTheme.bodyLarge,
-          ),
-        ),
+        Expanded(child: Text(value, style: theme.textTheme.bodyLarge)),
       ],
     );
   }

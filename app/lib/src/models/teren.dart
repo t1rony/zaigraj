@@ -4,7 +4,7 @@ import 'package:zaigraj/src/models/delovni_cas.dart' show DelovniCas;
 
 class Teren {
   // Fields
-  final String courtId;
+  final String terenId;
   final String ime;
   final String sport;
   final int igralci;
@@ -13,7 +13,7 @@ class Teren {
 
   // Constructors
   Teren({
-    required this.courtId,
+    required this.terenId,
     required this.ime,
     required this.sport,
     required this.igralci,
@@ -36,7 +36,7 @@ class Teren {
     }
 
     return Teren(
-      courtId: snapshot.id,
+      terenId: snapshot.id,
       ime: data['ime'] as String,
       sport: data['sport'] as String,
       igralci: data['igralci'] as int,

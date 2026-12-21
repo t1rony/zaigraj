@@ -1,4 +1,4 @@
-import 'package:zaigraj/src/algorithms/algorithms.dart';
+import 'package:zaigraj/src/utils/bitne_maske.dart';
 
 class DelovniCas {
 
@@ -21,8 +21,8 @@ class DelovniCas {
       cena: data['cena'] as int,
       dneviMaska: toMask(
         List<int>.from(data['dnevi']),
-        aTypeOfMask: TypeOfMask.weekly,
-        isOneIndexed: true,
+        vrstaMaske: VrstaMaske.tedenska,
+        stetjeOdEna: true,
       ),
       odpiranje: data['odpiranje'] as int,
       zapiranje: data['zapiranje'] as int,

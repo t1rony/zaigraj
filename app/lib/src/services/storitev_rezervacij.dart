@@ -5,33 +5,33 @@ import 'package:zaigraj/src/exceptions/reservation_exception.dart';
 import 'package:zaigraj/src/models/rezervacija.dart';
 import 'package:zaigraj/src/utils/rezultat.dart';
 
-class ReservationService {
-  static final ReservationService _instance = ReservationService._internal();
-  factory ReservationService() => _instance;
+class StoritevRezervacij {
+  static final StoritevRezervacij _instance = StoritevRezervacij._internal();
+  factory StoritevRezervacij() => _instance;
 
   final FirebaseFirestore _db = FirebaseFirestore.instance;
-  final AuthService _auth = AuthService();
+  final StoritevPrijave _auth = StoritevPrijave();
 
-  late final CollectionReference<Rezervacija> _rezervacijaStore = _db
+  late final CollectionReference<Rezervacija> _zbirkaRezervacij = _db
       .collection('rezervacije')
       .withConverter<Rezervacija>(
         fromFirestore: Rezervacija.fromFirestore,
         toFirestore: (rezervacija, _) => rezervacija.toFirestore(),
       );
 
-  late final CollectionReference<Zasedenost> _zasedenostStore = _db
+  late final CollectionReference<Zasedenost> _zbirkaZasedenosti = _db
       .collection('zasedenost')
       .withConverter<Zasedenost>(
         fromFirestore: Zasedenost.fromFirestore,
         toFirestore: (zasedenost, _) => zasedenost.toFirestore(),
       );
 
-  ReservationService._internal();
+  StoritevRezervacij._internal();
 
   // Zagotovi, da je igralec prijavljen in vrne user id.
   String _requireReadyUid() {
-    final uid = _auth.currentUser?.uid;
-    if (!_auth.isLoggedIn || uid == null) {
+    final uid = _auth.trenutniUporabnik?.uid;
+    if (!_auth.jePrijavljen || uid == null) {
       throw ReservationException('Uporabnik ni prijavljen.');
     }
     return uid;
@@ -40,7 +40,7 @@ class ReservationService {
   // Zagotovi, da je uporabnik igralec in vrne user id.
   String _requireReadyPlayerUid() {
     final uid = _requireReadyUid();
-    if (!_auth.isPlayer) {
+    if (!_auth.jeIgralec) {
       throw ReservationException('Rezervacija je dovoljena le igralcem.');
     }
     return uid;
@@ -56,7 +56,7 @@ class ReservationService {
     DateTime? datum,
     StatusRezervacije? status,
   }) {
-    Query<Rezervacija> query = _rezervacijaStore;
+    Query<Rezervacija> query = _zbirkaRezervacij;
 
     if (igralecId != null) {
       query = query.where('igralecId', isEqualTo: igralecId);
@@ -83,9 +83,9 @@ class ReservationService {
     DateTime? datum,
     StatusRezervacije? status,
   }) {
-    final uid = _auth.currentUser?.uid;
+    final uid = _auth.trenutniUporabnik?.uid;
 
-    if (_auth.isLoading || !_auth.isLoggedIn || uid == null) {
+    if (_auth.isLoading || !_auth.jePrijavljen || uid == null) {
       return Stream.error(ReservationException('Uporabnik ni prijavljen.'));
     }
 
@@ -108,7 +108,7 @@ class ReservationService {
   Future<Rezultat<void>> odpovejRezervacijo(String rezervacijaId) async {
     try {
       final uid = _requireReadyUid();
-      final rezervacijaRef = _rezervacijaStore.doc(rezervacijaId);
+      final rezervacijaRef = _zbirkaRezervacij.doc(rezervacijaId);
 
       await _db.runTransaction((transaction) async {
         final snapshot = await transaction.get(rezervacijaRef);
@@ -126,7 +126,7 @@ class ReservationService {
           throw ReservationException('Rezervacije ni več mogoče preklicati.');
         }
 
-        final zasedenostRef = _zasedenostStore.doc(rezervacija.zasedenostId);
+        final zasedenostRef = _zbirkaZasedenosti.doc(rezervacija.zasedenostId);
         final zasedenostSnapshot = await transaction.get(zasedenostRef);
         final zasedenost = zasedenostSnapshot.data();
 
@@ -152,7 +152,7 @@ class ReservationService {
   Future<Rezultat<void>> rezervirajTermin(RezervacijaOsnutek osnutek) async {
     try {
       final uid = _requireReadyPlayerUid();
-      final userData = _auth.userData!;
+      final userData = _auth.profil!;
 
       final termin = osnutek.termin;
       final datum = osnutek.datum;
@@ -175,17 +175,17 @@ class ReservationService {
         );
       }
 
-      final zasedenostId = '${termin.courtId}_${dateKey}_$ura';
-      final rezervacijaRef = _rezervacijaStore.doc();
-      final zasedenostRef = _zasedenostStore.doc(zasedenostId);
+      final zasedenostId = '${termin.terenId}_${dateKey}_$ura';
+      final rezervacijaRef = _zbirkaRezervacij.doc();
+      final zasedenostRef = _zbirkaZasedenosti.doc(zasedenostId);
       final rezervacijaId = rezervacijaRef.id;
 
       final rezervacija = Rezervacija(
         rezervacijaId: rezervacijaId,
         zasedenostId: zasedenostId,
-        courtId: termin.courtId,
-        courtIme: termin.ime,
-        courtSport: termin.sport,
+        terenId: termin.terenId,
+        terenIme: termin.ime,
+        terenSport: termin.sport,
         datum: datum,
         zacetnaUra: ura,
         zacetek: zacetek,
@@ -197,7 +197,7 @@ class ReservationService {
 
       final zasedenost = Zasedenost(
         rezervacijaId: rezervacijaId,
-        courtId: termin.courtId,
+        courtId: termin.terenId,
         datum: datum,
         zacetnaUra: ura,
       );
@@ -231,7 +231,7 @@ class ReservationService {
     final from = odTegaDneva.toIso8601String().split('T').first;
     final to = doTegaDneva.toIso8601String().split('T').first;
 
-    return _zasedenostStore
+    return _zbirkaZasedenosti
         .where('terenId', isEqualTo: terenId)
         .where('datum', isGreaterThanOrEqualTo: from)
         .where('datum', isLessThanOrEqualTo: to)

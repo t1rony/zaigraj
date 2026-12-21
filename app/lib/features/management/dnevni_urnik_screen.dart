@@ -1,9 +1,8 @@
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zaigraj/src/models/rezervacija.dart';
 import 'package:zaigraj/src/models/teren.dart';
-import 'package:zaigraj/src/services/availability_service.dart';
-import 'package:zaigraj/src/services/reservation_service.dart';
+import 'package:zaigraj/src/services/storitev_razpolozljivosti.dart';
+import 'package:zaigraj/src/services/storitev_rezervacij.dart';
 import 'package:zaigraj/src/widgets/courts_widgets.dart';
 
 class DnevniUrnikScreen extends StatelessWidget {
@@ -29,14 +28,14 @@ class _Urnik extends StatefulWidget {
 
   final List<Teren> courts;
   final DateTime datum;
-  final AvailabilityService availability;
+  final StoritevRazpolozljivosti availability;
 
   @override
   State<_Urnik> createState() => _UrnikState();
 }
 
 class _UrnikState extends State<_Urnik> {
-  final _reservationService = ReservationService();
+  final _reservationService = StoritevRezervacij();
 
   late Stream<Map<String, Rezervacija>> _reservationStream;
 
@@ -56,50 +55,51 @@ class _UrnikState extends State<_Urnik> {
   }
 
   void _watchReservations() {
-    _reservationStream = _reservationService.watchDayReservations(widget.datum);
+    _reservationStream = _reservationService.spremljajRezervacijePoDnevu(widget.datum);
   }
 
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<Map<String, Rezervacija>>(
-    stream: _reservationStream,
-    builder: (context, snapshot) {
-      if (snapshot.hasError) {
-        debugPrint('Reservation error: ${snapshot.error}');
-        return const Center(child: Text('Napaka pri nalaganju rezervacij.'));
-      }
+      stream: _reservationStream,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          debugPrint('Reservation error: ${snapshot.error}');
+          return const Center(child: Text('Napaka pri nalaganju rezervacij.'));
+        }
 
-      if (!snapshot.hasData &&
-          snapshot.connectionState == ConnectionState.waiting) {
-        return const Center(child: CircularProgressIndicator());
-      }
+        if (!snapshot.hasData &&
+            snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
 
-      return _buildUrnik(
-        context,
-        widget.courts,
-        widget.datum,
-        widget.availability,
-        snapshot.data ?? const {},
-      );
-    },
+        return _buildUrnik(
+          context,
+          widget.courts,
+          widget.datum,
+          widget.availability,
+          snapshot.data ?? const {},
+        );
+      },
     );
   }
 
   Widget _buildUrnik(
-      BuildContext context,
-      List<Teren> courts,
-      DateTime datum,
-      AvailabilityService availability,
-      Map<String, Rezervacija> rezervacije,
-      ) {
+    BuildContext context,
+    List<Teren> courts,
+    DateTime datum,
+    StoritevRazpolozljivosti availability,
+    Map<String, Rezervacija> rezervacije,
+  ) {
     final colors = Theme.of(context).colorScheme;
     final days = <DnevnaRazpolozljivost?>[];
 
     int minOdpiranje = 24;
     int maxZapiranje = 0;
+    int prostiTerminiCount = 0;
 
     for (final court in courts) {
-      final day = availability.getDayAvailability(court.courtId, datum);
+      final day = availability.razpolozljivostZaDan(court.terenId, datum);
       days.add(day);
 
       if (day != null) {
@@ -175,10 +175,10 @@ class _UrnikState extends State<_Urnik> {
   }
 
   Widget _buildTermin(
-      BuildContext context,
-      Termin? termin,
-      Map<String, Rezervacija> rezervacije,
-      ) {
+    BuildContext context,
+    Termin? termin,
+    Map<String, Rezervacija> rezervacije,
+  ) {
     final colors = Theme.of(context).colorScheme;
 
     return SizedBox(

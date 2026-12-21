@@ -6,22 +6,22 @@ import 'package:flutter/foundation.dart';
 import 'package:zaigraj/src/utils/rezultat.dart';
 import 'package:zaigraj/src/models/uporabnik.dart';
 
-class AuthService extends ChangeNotifier {
-  static final AuthService instance = AuthService._internal();
-  factory AuthService() => instance;
+class StoritevPrijave extends ChangeNotifier {
+  static final StoritevPrijave instance = StoritevPrijave._internal();
+  factory StoritevPrijave() => instance;
 
-  final _auth = FirebaseAuth.instance;
-  final _db = FirebaseFirestore.instance;
+  final _firebaseAuth = FirebaseAuth.instance;
+  final _baza = FirebaseFirestore.instance;
 
-  late final CollectionReference<AppUser> _users = _db
+  late final CollectionReference<Uporabnik> _uporabniki = _baza
       .collection('uporabniki')
-      .withConverter<AppUser>(
-    fromFirestore: AppUser.fromFirestore,
+      .withConverter<Uporabnik>(
+    fromFirestore: Uporabnik.fromFirestore,
     toFirestore: (user, _) => user.toFirestore(),
   );
 
-  AppUser? _userData;
-  StreamSubscription<DocumentSnapshot<AppUser>>? _userSubscription;
+  Uporabnik? _profil;
+  StreamSubscription<DocumentSnapshot<Uporabnik>>? _narocninaProfila;
   bool _isLoading = true;
   int _sessionGeneration = 0;
 
@@ -29,17 +29,17 @@ class AuthService extends ChangeNotifier {
   Failure<void>? _profileFailure;
   Failure<void>? get profileFailure => _profileFailure;
 
-  AuthService._internal() {
-    _auth.authStateChanges().listen(_watchProfile);
+  StoritevPrijave._internal() {
+    _firebaseAuth.authStateChanges().listen(_spremljajProfil);
   }
 
-  void retryProfile() => _watchProfile(currentUser);
+  void ponovnoNaloziProfil() => _spremljajProfil(trenutniUporabnik);
 
-  void _watchProfile(User? user) {
+  void _spremljajProfil(User? user) {
     final generation = ++_sessionGeneration;
-    unawaited(_userSubscription?.cancel());
-    _userSubscription = null;
-    _userData = null;
+    unawaited(_narocninaProfila?.cancel());
+    _narocninaProfila = null;
+    _profil = null;
     _profileFailure = null;
     _isLoading = user != null;
     notifyListeners();
@@ -47,7 +47,7 @@ class AuthService extends ChangeNotifier {
     // Registration writes the profile after Firebase signs the user in.
     if (user == null || _registering) return;
 
-    _userSubscription = _users
+    _narocninaProfila = _uporabniki
         .doc(user.uid)
         .snapshots()
         .listen(
@@ -56,7 +56,7 @@ class AuthService extends ChangeNotifier {
         try {
           final profile = snapshot.data();
           if (profile == null) throw StateError('Missing user profile');
-          _userData = profile;
+          _profil = profile;
         } catch (error, stack) {
           _profileFailed(error, stack);
           return;
@@ -72,7 +72,7 @@ class AuthService extends ChangeNotifier {
   }
 
   void _profileFailed(Object error, StackTrace stack) {
-    _userData = null;
+    _profil = null;
     _isLoading = false;
     _profileFailure = Failure<void>(error, stack);
     if (kDebugMode) {
@@ -81,49 +81,49 @@ class AuthService extends ChangeNotifier {
     notifyListeners();
   }
 
-  User? get currentUser => _auth.currentUser;
-  AppUser? get userData => _userData;
+  User? get trenutniUporabnik => _firebaseAuth.currentUser;
+  Uporabnik? get profil => _profil;
   bool get isLoading => _isLoading;
-  bool get _isAuthenticated => currentUser != null;
-  bool get _hasValidProfile => userData != null;
-  bool get isLoggedIn => _isAuthenticated && _hasValidProfile;
-  bool get isPlayer => _userData?.vloga == UserRole.igralec;
+  bool get _isAuthenticated => trenutniUporabnik != null;
+  bool get _hasValidProfile => profil != null;
+  bool get jePrijavljen => _isAuthenticated && _hasValidProfile;
+  bool get jeIgralec => _profil?.vloga == VlogaUporabnika.igralec;
 
-  Future<Rezultat<void>> login(String email, String password) async {
+  Future<Rezultat<void>> prijava(String email, String geslo) async {
     try {
-      await _auth.signInWithEmailAndPassword(email: email, password: password);
+      await _firebaseAuth.signInWithEmailAndPassword(email: email, password: geslo);
       return const Success(null);
     } catch (error, stackTrace) {
       return Failure(error, stackTrace);
     }
   }
 
-  Future<Rezultat<void>> register({
-    required String name,
-    required String surname,
+  Future<Rezultat<void>> registracija({
+    required String ime,
+    required String priimek,
     required String email,
-    required String password,
+    required String geslo,
   }) async {
     User? createdUser;
     _registering = true;
 
     try {
-      final credential = await _auth.createUserWithEmailAndPassword(
+      final credential = await _firebaseAuth.createUserWithEmailAndPassword(
         email: email,
-        password: password,
+        password: geslo,
       );
       createdUser = credential.user!;
 
-      final fullName = '$name $surname';
+      final fullName = '$ime $priimek';
       await createdUser.updateDisplayName(fullName);
 
-      final appUser = AppUser(
-        ime: name,
-        priimek: surname,
+      final appUser = Uporabnik(
+        ime: ime,
+        priimek: priimek,
         email: email,
-        vloga: UserRole.igralec,
+        vloga: VlogaUporabnika.igralec,
       );
-      await _users.doc(createdUser.uid).set(appUser);
+      await _uporabniki.doc(createdUser.uid).set(appUser);
 
       return const Success(null);
     } catch (error, stackTrace) {
@@ -140,12 +140,12 @@ class AuthService extends ChangeNotifier {
       return Failure(error, stackTrace);
     } finally {
       _registering = false;
-      if (createdUser != null || _isLoading) _watchProfile(currentUser);
+      if (createdUser != null || _isLoading) _spremljajProfil(trenutniUporabnik);
     }
   }
 
-  Future<void> logout() async {
-    await _auth.signOut();
+  Future<void> odjava() async {
+    await _firebaseAuth.signOut();
   }
 
   // Future<void> resetPassword(String email) async {

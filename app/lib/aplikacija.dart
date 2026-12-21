@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:zaigraj/src/services/auth_service.dart';
+import 'package:zaigraj/src/services/storitev_prijave.dart';
 import 'package:zaigraj/src/widgets/loading_overlay.dart';
 
 import 'routing/router.dart';
@@ -11,7 +11,7 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final auth = AuthService();
+    final auth = StoritevPrijave();
     // final auth = AuthService.instance;
     final brightness = View.of(context).platformDispatcher.platformBrightness;
 
@@ -58,11 +58,11 @@ class MyApp extends StatelessWidget {
                               ),
                               const SizedBox(height: 16),
                               FilledButton(
-                                onPressed: auth.retryProfile,
+                                onPressed: auth.ponovnoNaloziProfil,
                                 child: const Text('Poskusi znova'),
                               ),
                               TextButton(
-                                onPressed: auth.logout,
+                                onPressed: auth.odjava,
                                 child: const Text('Odjava'),
                               ),
                             ],

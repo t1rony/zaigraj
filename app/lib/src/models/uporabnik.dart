@@ -1,33 +1,33 @@
 import 'package:cloud_firestore/cloud_firestore.dart'
     show DocumentSnapshot, SnapshotOptions, FieldValue;
 
-enum UserRole {
+enum VlogaUporabnika {
   upravitelj,
   igralec;
 
-  static UserRole fromString(String? value) {
-    return UserRole.values.firstWhere(
+  static VlogaUporabnika fromString(String? value) {
+    return VlogaUporabnika.values.firstWhere(
       (role) => role.name == value,
       orElse: () => .igralec,
     );
   }
 }
 
-class AppUser {
+class Uporabnik {
   // Fields
   final String ime;
   final String priimek;
   final String email;
-  final UserRole vloga;
+  final VlogaUporabnika vloga;
 
-  const AppUser({
+  const Uporabnik({
     required this.ime,
     required this.priimek,
     required this.email,
     required this.vloga,
   });
 
-  factory AppUser.fromFirestore(
+  factory Uporabnik.fromFirestore(
     DocumentSnapshot<Map<String, dynamic>> snapshot,
     SnapshotOptions? options,
   ) {
@@ -37,11 +37,11 @@ class AppUser {
       throw StateError('User document does not exist');
     }
 
-    return AppUser(
+    return Uporabnik(
       ime: data['ime'] as String,
       priimek: data['priimek'] as String,
       email: data['email'] as String,
-      vloga: UserRole.fromString(data['vloga'] as String?),
+      vloga: VlogaUporabnika.fromString(data['vloga'] as String?),
     );
   }
 

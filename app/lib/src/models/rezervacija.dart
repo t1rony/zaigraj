@@ -10,9 +10,9 @@ class Rezervacija {
   final String zasedenostId;
 
   // Teren
-  final String courtId;
-  final String courtIme;
-  final String courtSport;
+  final String terenId;
+  final String terenIme;
+  final String terenSport;
 
   // Termin
   final DateTime datum;
@@ -31,9 +31,9 @@ class Rezervacija {
   const Rezervacija({
     required this.zasedenostId,
     required this.rezervacijaId,
-    required this.courtId,
-    required this.courtIme,
-    required this.courtSport,
+    required this.terenId,
+    required this.terenIme,
+    required this.terenSport,
     required this.datum,
     required this.zacetnaUra,
     required this.zacetek,
@@ -57,9 +57,9 @@ class Rezervacija {
     return Rezervacija(
       zasedenostId: data['zasedenostId'],
       rezervacijaId: snapshot.id,
-      courtId: data['terenId'] as String,
-      courtIme: data['terenIme'] as String,
-      courtSport: data['sport'] as String,
+      terenId: data['terenId'] as String,
+      terenIme: data['terenIme'] as String,
+      terenSport: data['sport'] as String,
       datum: DateTime.parse(data['datum'] as String),
       zacetnaUra: data['ura'] as int,
       zacetek: (data['zacetek'] as Timestamp).toDate(),
@@ -73,9 +73,9 @@ class Rezervacija {
 
   Map<String, dynamic> toFirestore() {
     return {
-      'terenId': courtId,
-      'terenIme': courtIme,
-      'sport': courtSport,
+      'terenId': terenId,
+      'terenIme': terenIme,
+      'sport': terenSport,
       'datum': datum.toIso8601String().split('T').first,
       'ura': zacetnaUra,
       'zacetek': Timestamp.fromDate(zacetek),
@@ -97,7 +97,9 @@ class Rezervacija {
 
   bool get jePrihajajoca => jeAktivna && !jeZakljucena;
 
-  bool get jePreklicljiva => jeAktivna && zacetek.isAfter(DateTime.now());
+  bool get jePrekljicljiva =>
+      jeAktivna &&
+      !zacetek.isBefore(DateTime.now().add(const Duration(hours: 2)));
 
   String get prikazStatusa {
     if (!jeAktivna) return 'Preklicano';

@@ -1,6 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart'
     show DocumentSnapshot, SnapshotOptions;
-import 'package:zaigraj/src/algorithms/algorithms.dart';
+import 'package:zaigraj/src/utils/bitne_maske.dart';
 
 enum TipZapore { enkratna, ponavljajoca }
 
@@ -39,13 +39,13 @@ class Zapora {
           : DateTime.parse(data['datum'] as String),
       dneviMaska: toMask(
         List<int>.from(data['dnevi']),
-        aTypeOfMask: TypeOfMask.weekly,
-        isOneIndexed: true,
+        vrstaMaske: VrstaMaske.tedenska,
+        stetjeOdEna: true,
       ),
       maska: toMask(
         List<int>.from(data['ure']),
-        aTypeOfMask: TypeOfMask.daily,
-        isOneIndexed: false,
+        vrstaMaske: VrstaMaske.dnevna,
+        stetjeOdEna: false,
       ),
       razlog: data['razlog'] as String?,
     );

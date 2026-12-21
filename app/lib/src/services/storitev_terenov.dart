@@ -5,16 +5,16 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:zaigraj/src/models/teren.dart';
 import 'package:zaigraj/src/models/zapora.dart';
-import 'package:zaigraj/src/services/auth_service.dart';
+import 'package:zaigraj/src/services/storitev_prijave.dart';
 
-class CourtService extends ChangeNotifier {
-  static final CourtService _instance = CourtService._internal();
-  factory CourtService() => _instance;
+class StoritevTerenov extends ChangeNotifier {
+  static final StoritevTerenov _instance = StoritevTerenov._internal();
+  factory StoritevTerenov() => _instance;
 
-  final FirebaseFirestore _db = FirebaseFirestore.instance;
-  final AuthService _auth = AuthService();
+  final FirebaseFirestore _baza = FirebaseFirestore.instance;
+  final StoritevPrijave _prijava = StoritevPrijave();
 
-  late final CollectionReference<Teren> _tereniStore = _db
+  late final CollectionReference<Teren> _zbirkaTerenov = _baza
       .collection('tereni')
       .withConverter<Teren>(
     fromFirestore: Teren.fromFirestore,
@@ -22,7 +22,7 @@ class CourtService extends ChangeNotifier {
     throw UnsupportedError('CourtService is read-only'),
   );
 
-  StreamSubscription<Map<String, List<Teren>>>? _subscription;
+  StreamSubscription<Map<String, List<Teren>>>? _narocnina;
   int _generation = 0;
   String? _subscribedUid;
   final Map<String, List<Teren>> _tereni = {};
@@ -30,8 +30,8 @@ class CourtService extends ChangeNotifier {
   bool _isLoading = true;
   Object? _error;
 
-  CourtService._internal() {
-    _auth.addListener(_onAuthChanged);
+  StoritevTerenov._internal() {
+    _prijava.addListener(_onAuthChanged);
     _onAuthChanged();
   }
 
@@ -44,28 +44,28 @@ class CourtService extends ChangeNotifier {
   Object? get error => _error;
 
   void _onAuthChanged() {
-    final uid = _auth.currentUser?.uid;
-    final isReady = !_auth.isLoading && _auth.isLoggedIn && uid != null;
+    final uid = _prijava.trenutniUporabnik?.uid;
+    final isReady = !_prijava.isLoading && _prijava.jePrijavljen && uid != null;
 
     if (!isReady) {
       _generation++;
-      unawaited(_subscription?.cancel());
-      _subscription = null;
+      unawaited(_narocnina?.cancel());
+      _narocnina = null;
       _subscribedUid = null;
 
       _tereni.clear();
       _error = null;
-      _isLoading = _auth.isLoading;
+      _isLoading = _prijava.isLoading;
 
       notifyListeners();
       return;
     }
 
-    if (_subscription != null && _subscribedUid == uid) {
+    if (_narocnina != null && _subscribedUid == uid) {
       return;
     }
 
-    unawaited(_subscription?.cancel());
+    unawaited(_narocnina?.cancel());
     _subscribedUid = uid;
     _tereni.clear();
     _isLoading = true;
@@ -82,7 +82,7 @@ class CourtService extends ChangeNotifier {
 
   void _startSubscription() {
     final generation = ++_generation;
-    _subscription = _tereniStore
+    _narocnina = _zbirkaTerenov
         .orderBy('sport')
         .orderBy('ime')
         .snapshots()
@@ -130,16 +130,16 @@ class CourtService extends ChangeNotifier {
     );
   }
 
-  Stream<List<Zapora>> watchClosures(
-      String courtId,
-      DateTime dayStart,
-      DateTime dayEnd,
+  Stream<List<Zapora>> spremljajZapore(
+      String terenId,
+      DateTime prviDan,
+      DateTime zadnjiDan,
       ) {
-    final from = dayStart.toIso8601String().split('T').first;
-    final to = dayEnd.toIso8601String().split('T').first;
+    final from = prviDan.toIso8601String().split('T').first;
+    final to = zadnjiDan.toIso8601String().split('T').first;
 
-    return _tereniStore
-        .doc(courtId)
+    return _zbirkaTerenov
+        .doc(terenId)
         .collection('zapore')
         .withConverter<Zapora>(
       fromFirestore: Zapora.fromFirestore,
@@ -162,8 +162,8 @@ class CourtService extends ChangeNotifier {
   @override
   void dispose() {
     _generation++;
-    _auth.removeListener(_onAuthChanged);
-    unawaited(_subscription?.cancel());
+    _prijava.removeListener(_onAuthChanged);
+    unawaited(_narocnina?.cancel());
     super.dispose();
   }
 }

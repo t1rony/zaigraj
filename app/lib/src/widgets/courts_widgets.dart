@@ -1,15 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zaigraj/src/models/teren.dart';
-import 'package:zaigraj/src/services/availability_service.dart';
-import 'package:zaigraj/src/services/court_service.dart';
+import 'package:zaigraj/src/services/storitev_razpolozljivosti.dart';
+import 'package:zaigraj/src/services/storitev_terenov.dart';
 import 'package:zaigraj/src/widgets/app_bar.dart';
 
 typedef TerminiBuilder = Widget Function(
-  BuildContext context,
-  List<Teren> courts,
-  DateTime datum,
-  AvailabilityService availability,
-);
+    BuildContext context,
+    List<Teren> courts,
+    DateTime datum,
+    StoritevRazpolozljivosti availability,
+    );
 
 class DanTedenTerminiScreen extends StatefulWidget {
   const DanTedenTerminiScreen({
@@ -28,8 +28,8 @@ class DanTedenTerminiScreen extends StatefulWidget {
 class _DanTedenTerminiScreenState extends State<DanTedenTerminiScreen> {
   // Services
 
-  final _courts = CourtService();
-  final _availability = AvailabilityService();
+  final _courts = StoritevTerenov();
+  final _availability = StoritevRazpolozljivosti();
 
   late final AppLifecycleListener _lifecycleListener;
 
@@ -202,7 +202,7 @@ class _DanTedenTerminiScreenState extends State<DanTedenTerminiScreen> {
   }
 
   void _loadAvailability() {
-    _availability.watchWeek(_selectedCourts, _weekStart);
+    _availability.spremljajTeden(_selectedCourts, _weekStart);
   }
 
   // Selection
@@ -334,15 +334,30 @@ class _DanTedenTerminiScreenState extends State<DanTedenTerminiScreen> {
     return ListenableBuilder(
       listenable: Listenable.merge([_courts, _availability]),
       builder: (context, child) {
+        final courtFailed = _courts.error != null;
+        if (courtFailed ||
+            (!_courts.isLoading && _availability.error != null)) {
+          return Center(
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    courtFailed
+                        ? 'Napaka pri nalaganju igrišč.'
+                        : 'Napaka pri nalaganju terminov.',
+                  ),
+                  TextButton(
+                    onPressed: courtFailed ? _courts.retry : _loadAvailability,
+                    child: const Text('Poskusi znova'),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
         if (_courts.isLoading || _availability.isLoading) {
           return const Center(child: CircularProgressIndicator());
-        }
-
-        if (_courts.error != null || _availability.error != null) {
-          debugPrint(
-            '${_courts.error} Courts ali ${_availability.error} Avail',
-          );
-          return const Center(child: Text('Napaka pri nalaganju terminov.'));
         }
 
         if (_selectedCourts.isEmpty) {

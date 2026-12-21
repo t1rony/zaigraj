@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zaigraj/src/utils/result_failure.dart';
+import 'package:zaigraj/src/utils/preverjanje_vnosa.dart';
+import 'package:zaigraj/src/utils/rezultat.dart';
 
 class RegistracijaScreen extends StatefulWidget {
   const RegistracijaScreen({super.key});
@@ -16,7 +17,7 @@ class _RegistracijaScreenState extends State<RegistracijaScreen> {
   final _passwordController = TextEditingController();
   final _repeatedPasswordController = TextEditingController();
 
-  final _auth = AuthService();
+  final _auth = StoritevPrijave();
 
   bool _isLoading = false;
   String? _errorMessage;
@@ -75,11 +76,11 @@ class _RegistracijaScreenState extends State<RegistracijaScreen> {
       _errorMessage = null;
     });
 
-    final result = await _auth.register(
-      name: name,
-      surname: surname,
+    final result = await _auth.registracija(
+      ime: name,
+      priimek: surname,
       email: email,
-      password: password,
+      geslo: password,
     );
 
     if (!mounted) return;
@@ -91,7 +92,7 @@ class _RegistracijaScreenState extends State<RegistracijaScreen> {
       case Failure(:final error, :final stackTrace):
         debugPrint('Registration failed: $error');
         debugPrintStack(stackTrace: stackTrace);
-        setState(() => _errorMessage = result.toUserMessage());
+        setState(() => _errorMessage = result.sporociloZaUporabnika());
     }
 
     setState(() => _isLoading = false);
@@ -158,8 +159,7 @@ class _RegistracijaScreenState extends State<RegistracijaScreen> {
               obscureText: true,
               decoration: InputDecoration(
                 labelText: 'Geslo',
-                errorText:
-                    password.isNotEmpty && !isPasswordValid(password)
+                errorText: password.isNotEmpty && !isPasswordValid(password)
                     ? 'Geslo mora imeti vsaj 8 znakov'
                     : null,
               ),

@@ -1,8 +1,8 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zaigraj/src/models/rezervacija.dart';
-import 'package:zaigraj/src/services/reservation_service.dart';
-import 'package:zaigraj/src/utils/result_failure.dart' show Success, Failure;
+import 'package:zaigraj/src/services/storitev_rezervacij.dart';
+import 'package:zaigraj/src/utils/rezultat.dart';
 import 'package:zaigraj/src/widgets/app_bar.dart';
 
 class PovzetekRezervacijeScreen extends StatefulWidget {
@@ -16,7 +16,7 @@ class PovzetekRezervacijeScreen extends StatefulWidget {
 }
 
 class _PovzetekRezervacijeScreenState extends State<PovzetekRezervacijeScreen> {
-  final _reservationService = ReservationService();
+  final _reservationService = StoritevRezervacij();
 
   bool _isSubmitting = false;
   String? _error;
@@ -31,11 +31,17 @@ class _PovzetekRezervacijeScreenState extends State<PovzetekRezervacijeScreen> {
       _error = null;
     });
 
-    final result = await _reservationService.reserveCourt(_osnutek);
+    final result = await _reservationService.rezervirajTermin(_osnutek);
     if (!mounted) return;
 
     switch (result) {
       case Success():
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Termin je rezerviran.'),
+            duration: Duration(seconds: 3),
+          ),
+        );
         context.go('/player/moje-rezervacije');
       case Failure(:final error, :final stackTrace):
         debugPrintStack(
@@ -44,9 +50,7 @@ class _PovzetekRezervacijeScreenState extends State<PovzetekRezervacijeScreen> {
         );
         setState(() {
           _isSubmitting = false;
-          _error = error is StateError
-              ? error.message
-              : 'Rezervacije ni bilo mogoče ustvariti. Poskusite znova.';
+          _error = result.sporociloZaUporabnika();
         });
     }
   }

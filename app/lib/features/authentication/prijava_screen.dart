@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zaigraj/src/utils/result_failure.dart';
+import 'package:zaigraj/src/utils/rezultat.dart';
+import 'package:zaigraj/src/utils/preverjanje_vnosa.dart';
 
 class PrijavaScreen extends StatefulWidget {
   const PrijavaScreen({super.key});
@@ -10,7 +11,7 @@ class PrijavaScreen extends StatefulWidget {
 }
 
 class _PrijavaScreenState extends State<PrijavaScreen> {
-  final _auth = AuthService();
+  final _auth = StoritevPrijave();
 
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
@@ -43,7 +44,7 @@ class _PrijavaScreenState extends State<PrijavaScreen> {
       _errorMessage = null;
     });
 
-    final result = await _auth.login(
+    final result = await _auth.prijava(
       _emailController.text.trim(),
       _passwordController.text,
     );
@@ -57,7 +58,7 @@ class _PrijavaScreenState extends State<PrijavaScreen> {
       case Failure(:final error, :final stackTrace):
         debugPrint('Login failed: $error');
         debugPrintStack(stackTrace: stackTrace);
-        setState(() => _errorMessage = result.toUserMessage());
+        setState(() => _errorMessage = result.sporociloZaUporabnika());
     }
 
     setState(() => _isLoading = false);
