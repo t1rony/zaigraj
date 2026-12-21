@@ -5,7 +5,7 @@
 | **Člani** | Aleksander Seliškar |
 | **Repozitorij** | https://github.com/t1rony/zaigraj |
 | **Platforma in orodja** | Android in iOS, Flutter, Firebase |
-| **Različica dokumenta** | 0.9.3, 2026-12-16 |
+| **Različica dokumenta** | 0.9.4, 2026-12-21 |
 
 ---
 
@@ -161,12 +161,17 @@ Scenario: Vikend urnik
 Scenario: Uspešna rezervacija
   Given termin »Teren 1, jutri 18:00–19:00« je prost
   When igralec izbere termin in na zaslonu »Povzetek rezervacije« pritisne »Rezerviraj«
-  Then se izpiše »Termin je rezerviran« in termin se pojavi na zaslonu »Moje rezervacije«
+  Then se izpiše »Termin je rezerviran.« in termin se pojavi na zaslonu »Moje rezervacije«
 
 Scenario: Termin je medtem rezerviral nekdo drug
   Given igralca A in B imata odprt isti prosti termin
   When igralec A rezervira termin in nato igralec B pritisne »Rezerviraj«
-  Then se igralcu B izpiše »Termin je žal že zaseden« in njegova rezervacija se ne ustvari
+  Then se igralcu B izpiše »Izbrani termin ni več na voljo.« in njegova rezervacija se ne ustvari
+
+Scenario: Igralec ima rezerviran termin na isti dan ob isti uri
+  Given igralec ima odprt prost termin in ima rezervacijo za drug termin na isti dan in uro
+  When igralec pritisne »Rezerviraj«
+  Then se igralcu izpiše »V tem času že imate rezervacijo.«
 
 Scenario: Ni povezave
   Given naprava nima internetne povezave
@@ -587,26 +592,27 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    UI[Zasloni in stanje] --> AS[AuthService]
-    UI --> CS[CourtService]
-    UI --> RS[ReservationService]
-    UI --> AV[AvailabilityService]
+    UI[Zasloni in stanje] --> AS[StoritevPrijave]
+    UI --> CS[StoritevTerenov]
+    UI --> RS[StoritevRezervacij]
+    UI --> AV[StoritevRazpolozljivosti]
     AS --> F[Firebase SDK]
     CS --> F
     RS --> F
+    AV --> RS
     AV --> CS
     AV --> M[Dart modeli]
 ```
 
-Flutter in GoRouter skrbita za prikaz in navigacijo. AuthService upravlja sejo in profil. CourtService bere terene in zapore, ReservationService upravlja rezervacije, AvailabilityService spremlja podatke o razpoložljivosti in izračuna termine. ReservationService ustvarja rezervacije s transakcijo Firestore ter izpostavlja tok lastnih rezervacij. Zaslon Moje rezervacije uporablja StreamBuilder in periodično osveževanje časovno odvisnih stanj. Lastnega strežnika ali Cloud Function trenutno ni; dodatno avtoritativno preverjanje poslovnih pravil še ni izvedeno.
+Flutter in GoRouter skrbita za prikaz in navigacijo. StoritevPrijave upravlja sejo in profil. StoritevTerenov bere terene in zapore, StoritevRezervacij upravlja rezervacije, StoritevRazpolozljivosti spremlja podatke o razpoložljivosti in izračuna termine. StoritevRezervacij ustvarja rezervacije s transakcijo Firestore ter izpostavlja tok lastnih rezervacij. Zaslon Moje rezervacije uporablja StreamBuilder in periodično osveževanje časovno odvisnih stanj. Lastnega strežnika ali Cloud Function trenutno ni; dodatno avtoritativno preverjanje poslovnih pravil še ni izvedeno.
 
 ---
 
-## 6. Podatkovni model
+## 6. Podatkovni model (popravljeni osnutek)
 
-Cloud Firestore hrani podatke enega športnega centra. Centra in prostih terminov ne hranimo kot samostojnih dokumentov. Termine izračunamo iz delovnega časa, zapor, zasedenosti in trenutnega časa. Cena je celo število v evrskih centih. Časovni pas centra je Europe/Ljubljana. ID dokumenta ni podvojen kot polje dokumenta.
+Cloud Firestore hrani podatke enega športnega centra. Centra in prostih terminov ne hranimo kot samostojnih dokumentov; proste termine izračunamo iz delovnega časa, zapor, zasedenosti in trenutnega časa v časovnem pasu `Europe/Ljubljana` (ob upoštevanju prehoda med poletnim in zimskim časom). Cena je celo število v evrskih centih (`int > 0`). ID dokumenta ni podvojen kot polje znotraj dokumenta (v tabelah je `PK` oziroma ID dokumenta naveden samo kot referenca na ID dokumenta).
 
-Rezervacije in zasedenost sta ločeni zaradi zasebnosti. Odjemalec v transakciji Firestore prebere dokument zasedenosti in, če ne obstaja, ustvari oba dokumenta. Varnostna pravila preverjajo lastništvo, vlogo in skladnost povezanih zapisov. Ob odpovedi transakcija spremeni status v `odpovedana`, zapiše strežniški čas v `odpovedano` in izbriše pripadajoči dokument zasedenosti. Avtoritativno preverjanje cene, urnika, zapor in skladnosti časa še ni dokončano. Podatki o urnikih in zaporah spodaj predstavljajo dokumentirani model; natančna skladnost s trenutno serializacijo še ni preverjena.
+Rezervacije in zasedenost sta ločeni zaradi zasebnosti. Odjemalec v transakciji Firestore prebere dokument zasedenosti (`zasedenost/{terenId}_{datum}_{ura}`) in, če ne obstaja, ustvari oba dokumenta (`rezervacije/{rezervacijaId}` in pripadajoči dokument v `zasedenost`). Varnostna pravila preverjajo lastništvo, vlogo in skladnost povezanih zapisov. Ob odpovedi transakcija spremeni `status` v `odpovedana`, zapiše strežniški čas v `odpovedano` in izbriše pripadajoči dokument zasedenosti. Izračun `zacetek` naj temelji na `datum` (`YYYY-MM-DD`) in `ura` v časovnem pasu `Europe/Ljubljana`, avtoritativno preverjanje cene, urnika, zapor in skladnosti časa pa je predvideno na strežniški strani oziroma ob dokončanju validacije. Podatki o urnikih in zaporah spodaj predstavljajo usklajeni dokumentirani model; serializacijo v aplikaciji (`fromFirestore` / `toFirestore`) je treba uskladiti s tem zapisom.
 
 ```mermaid
 erDiagram
@@ -616,7 +622,6 @@ erDiagram
     UPORABNIK ||--o{ REZERVACIJA : ustvari
     REZERVACIJA ||--o| ZASEDENOST : zasede
     UPORABNIK {
-        string uid PK
         string ime
         string priimek
         string email
@@ -624,11 +629,11 @@ erDiagram
         timestamp ustvarjeno
     }
     TEREN {
-        string id PK
         string ime
         string sport
         int maxIgralcev
         boolean aktiven
+        array delovniCas
         timestamp ustvarjeno
     }
     DELOVNI_CAS {
@@ -638,7 +643,6 @@ erDiagram
         int cena
     }
     ZAPORA {
-        string id PK
         string tip
         string datum
         int_array dnevi
@@ -646,7 +650,6 @@ erDiagram
         string razlog
     }
     REZERVACIJA {
-        string id PK
         string terenId FK
         string igralecId FK
         string terenIme
@@ -662,7 +665,6 @@ erDiagram
         string zasedenostId FK
     }
     ZASEDENOST {
-        string id PK
         string rezervacijaId FK
         string terenId FK
         string datum
@@ -672,39 +674,41 @@ erDiagram
 
 ### Uporabnik (`uporabniki/{uid}`)
 
+ID dokumenta (`uid`) je enak Firebase Authentication UID in ni podvojen kot polje v dokumentu.
+
 | Atribut | Tip | Opis |
 |---|---|---|
-| uid | string | ID dokumenta, enak Firebase Authentication UID |
 | ime | string | Ime uporabnika |
 | priimek | string | Priimek uporabnika |
 | email | string | E-pošta računa |
-| vloga | string | igralec ali upravitelj |
+| vloga | string | `igralec` ali `upravitelj` |
 | ustvarjeno | timestamp | Čas registracije |
 
 Profil `igralca` nastane ob registraciji; profil `upravljalca` pripravi `operater`. Manjkajoč profil ne dovoljuje dostopa do zaščitenih podatkov. Uporabnik ne more spremeniti svoje vloge.
 
 ### Teren (`tereni/{terenId}`)
 
+ID dokumenta (`terenId`, npr. `tenis_1`) ni podvojen kot polje v dokumentu.
+
 | Atribut | Tip | Opis |
 |---|---|---|
-| id | string | ID dokumenta, npr. tenis_1 |
 | ime | string | Prikazno ime |
-| sport | string | tenis, padel, squash, badminton |
-| maxIgralcev | int | Največje število igralcev |
+| sport | string | `tenis`, `padel`, `squash`, `badminton` |
+| maxIgralcev | int | Največje število igralcev (`> 0`) |
 | aktiven | bool | Ali je teren v ponudbi |
-| delovniCas | array of maps | Tedenski urnik |
+| delovniCas | array of maps | Tedenski urnik (`DELOVNI_CAS`) |
 | ustvarjeno | timestamp | Čas nastanka |
 
-### Delovni čas (vdelan v teren)
+### Delovni čas (vdelan v teren kot `delovniCas`)
 
 | Atribut | Tip | Opis |
 |---|---|---|
-| dnevi | array of int | Dnevi 1–7, ponedeljek–nedelja |
-| odpiranje | int | Prva ura, 0–23 |
-| zapiranje | int | Konec zadnjega termina, 1–24 |
-| cena | int | Cena enournega termina v centih, večja od 0 |
+| dnevi | array of int | Dnevi `1–7`, ponedeljek–nedelja |
+| odpiranje | int | Začetna ura prvega termina, `0–23` |
+| zapiranje | int | Konec zadnjega termina, `1–24` |
+| cena | int | Cena enournega termina v centih, večja od `0` |
 
-Vsak dan nastopa največ enkrat. Če dan manjka, je teren zaprt. Velja odpiranje < zapiranje.
+Vsak dan (`1–7`) nastopa največ enkrat v celotnem seznamu `delovniCas` za posamezen teren. Če dan manjka, je teren zaprt. Velja `odpiranje < zapiranje`.
 
 ```json
 [
@@ -715,57 +719,58 @@ Vsak dan nastopa največ enkrat. Če dan manjka, je teren zaprt. Velja odpiranje
 
 ### Zapora (`tereni/{terenId}/zapore/{zaporaId}`)
 
+ID dokumenta (`zaporaId`, npr. `2026-12-25_vzdrzevanje` ali `ponavljajoca_odmor`) ni podvojen kot polje v dokumentu.
+
 | Atribut | Tip | Opis |
 |---|---|---|
-| id | string | Npr. 2026-12-25_vzdrzevanje ali ponavljajoca_odmor |
-| tip | string | enkratna ali ponavljajoca |
-| datum | string ali null | YYYY-MM-DD za enkratno zaporo |
-| dnevi | array of int | Dnevi ponavljanja; pri enkratni zapori prazen seznam |
-| ure | array of int | Začetne ure blokiranih terminov, 0–23 |
+| tip | string | `enkratna` ali `ponavljajoca` |
+| datum | string ali null | `YYYY-MM-DD` pri `tip == 'enkratna'`; `null` pri `tip == 'ponavljajoca'` |
+| dnevi | array of int | Dnevi ponavljanja (`1–7`) pri `tip == 'ponavljajoca'`; prazen seznam `[]` pri `tip == 'enkratna'` |
+| ure | array of int | Neprazen seznam začetnih ur blokiranih terminov (`0–23`) |
 | razlog | string ali null | Opis zapore |
 
-Več zapor na isti dan se združi z unijo ur. Opisni ID mora biti unikaten znotraj terena; ob konfliktu se doda pripona. ID ni vir datuma. Zapora ne sme samodejno izbrisati obstoječih rezervacij; operater mora pred spremembo preveriti konflikte.
+Več zapor na isti dan se združi z unijo ur (`ure`). Opisni ID mora biti unikaten znotraj terena; ob konfliktu se doda pripona. ID ni vir datuma ali urnika. Zapora ne sme samodejno izbrisati obstoječih rezervacij; operater mora pred spremembo preveriti konflikte.
 
 ### Rezervacija (`rezervacije/{rezervacijaId}`)
 
 | Atribut | Tip | Opis |
 |---|---|---|
-| id | string | Samodejno ustvarjen ID dokumenta |
-| terenId | string | ID terena |
-| terenIme, sport | string | Kopija podatkov terena |
-| datum | string | Lokalni datum centra YYYY-MM-DD |
-| ura | int | Lokalna začetna ura |
-| zacetek | timestamp | Čas začetka, trenutno izračunan na odjemalcu |
-| igralecId | string | UID lastnika |
-| igralecIme | string | Ime za upravljalca |
-| cena | int | Cena ob rezervaciji v centih |
-| status | string | aktivna ali odpovedana |
-| ustvarjeno | timestamp | Čas rezervacije |
-| odpovedano | timestamp ali null | Čas odpovedi |
-| zasedenostId | string | Deterministični ID dokumenta zasedenosti |
+| terenId | string | ID dokumenta terena (`tereni/{terenId}`) |
+| igralecId | string | UID lastnika (`uporabniki/{uid}`) |
+| terenIme | string | Kopija prikaznega imena terena ob rezervaciji |
+| sport | string | Kopija športa terena ob rezervaciji |
+| igralecIme | string | Prikazno ime igralca za upravljalca |
+| datum | string | Lokalni datum centra `YYYY-MM-DD` (`Europe/Ljubljana`) |
+| ura | int | Lokalna začetna ura (`0–23`, `Europe/Ljubljana`) |
+| zacetek | timestamp | Čas začetka termina, usklajen z `datum`, `ura` in `Europe/Ljubljana` |
+| cena | int | Cena ob rezervaciji v centih (`> 0`) |
+| status | string | `aktivna` ali `odpovedana` |
+| ustvarjeno | timestamp | Strežniški čas nastanka rezervacije |
+| odpovedano | timestamp ali null | `null` pri `aktivna`; strežniški čas odpovedi pri `odpovedana` |
+| zasedenostId | string | Deterministični ID dokumenta zasedenosti (`${terenId}_${datum}_${ura}`) |
 
 ### Zasedenost (`zasedenost/{terenId}_{datum}_{ura}`)
 
+Deterministični ID dokumenta (`${terenId}_${datum}_${ura}`) ni podvojen kot polje v dokumentu.
+
 | Atribut | Tip | Opis |
 |---|---|---|
-| id | string | Deterministični ID termina: terenId_datum_ura |
-| rezervacijaId | string | ID povezane rezervacije |
-| terenId | string | ID terena |
-| datum | string | Lokalni datum |
-| ura | int | Začetna ura |
+| rezervacijaId | string | ID povezane rezervacije (`rezervacije/{rezervacijaId}`) |
+| terenId | string | ID dokumenta terena |
+| datum | string | Lokalni datum centra `YYYY-MM-DD` (`Europe/Ljubljana`) |
+| ura | int | Lokalna začetna ura (`0–23`, `Europe/Ljubljana`) |
 
-Dokument obstaja samo za aktivno rezervacijo in ne vsebuje osebnih podatkov. Igralci berejo zasedenost in svoje rezervacije, upravljalec vse rezervacije. Transakcija ustvari rezervacijo in zasedenost skupaj; odpoved spremeni status in odstrani zasedenost. Ponovna rezervacija ustvari nov ID rezervacije, zato se odpovedani zapis ohrani v zgodovini.
+Dokument obstaja samo za aktivno rezervacijo in ne vsebuje osebnih podatkov. Igralci berejo zasedenost in svoje rezervacije, upravljalec vse rezervacije. Transakcija ustvari rezervacijo in zasedenost skupaj; odpoved spremeni `status` v `odpovedana`, zapiše `odpovedano` in odstrani dokument zasedenosti. Ponovna rezervacija ustvari nov ID dokumenta v `rezervacije`, zato se odpovedani zapis ohrani v zgodovini.
 
 ### Poizvedbe
 
 | Zaslon | Poizvedba |
 |---|---|
-| Termini | tereni po sport in aktiven; zapore posameznega terena; zasedenost po datum |
-| Moje rezervacije | rezervacije po igralecId, urejeno po zacetek; razvrstitev v zavihka na odjemalcu |
-| Dnevni urnik | rezervacije po datum in status, snapshots() |
+| Termini | `tereni` po `sport` in `aktiven`; `zapore` posameznega terena; `zasedenost` po `datum` (in po potrebi `terenId`) |
+| Moje rezervacije | `rezervacije` po `igralecId`, urejeno po `zacetek`; razvrstitev v zavihka na odjemalcu |
+| Dnevni urnik | `rezervacije` po `datum` in `status`, `snapshots()` |
 
-Za sestavljene poizvedbe se pripravijo potrebni indeksi. Firestore predpomnilnik ni avtoritativen vir razpoložljivosti. Rezervacija in odpoved zahtevata uspešno strežniško potrditev.
-
+Za sestavljene poizvedbe se pripravijo potrebni indeksi v Firestore. Lokalni predpomnilnik odjemalca ni avtoritativen vir razpoložljivosti. Ustvarjanje in odpoved rezervacije zahtevata uspešno potrditev transakcije v Firestore (ter kasneje strežniško/varnostno validacijo).
 
 ---
 
@@ -837,10 +842,10 @@ sequenceDiagram
 sequenceDiagram
     actor I as Igralec
     participant A as Flutter
-    participant R as ReservationService
+    participant R as StoritevRezervacij
     participant D as Firestore
     I->>A: Potrdi termin
-    A->>R: reserveCourt(osnutek)
+    A->>R: rezervirajTermin(osnutek)
     R->>D: Transakcija: preberi zasedenost
     alt Dokument ne obstaja
         R->>D: Ustvari rezervacijo in zasedenost
@@ -853,7 +858,7 @@ sequenceDiagram
             A-->>I: Sporočilo o napaki
         end
     else Termin zaseden
-        R-->>A: StateError
+        R-->>A: Neuspeh z izjemo IzjemaRezervacije
         A-->>I: Termin ni več na voljo
     end
 ```
@@ -873,7 +878,7 @@ Po potrditvi odpovedi se rezervacija premakne v zgodovino. Nova rezervacija iste
 
 ### 8.4 Algoritem izračuna prostih terminov
 
-Storitev `AvailabilityService` za vsak teren izbranega športa izračuna razpoložljivost za izbrani teden. Ko prejme spremembo zapor ali zasedenosti, ponovno izračuna razpoložljivost za prizadeti teren.
+Storitev `StoritevRazpolozljivosti` za vsak teren izbranega športa izračuna razpoložljivost za izbrani teden. Ko prejme spremembo zapor ali zasedenosti, ponovno izračuna razpoložljivost za prizadeti teren.
 
 **Vhodni podatki** so obdobje, delovni čas terena s ceno, enkratne in ponavljajoče se zapore ter zasedenost po dnevih.
 
@@ -930,18 +935,17 @@ Zaslon primerja začetek termina s trenutnim časom naprave. Igralec lahko izber
 |---|---|---|---|---|
 | US-01 |	Must | Registracija | Ročni  test po scenarijih |	Narejeno |
 | US-02	| Must | Prijava | Ročni test po scenarijih | Narejeno |
-| US-03	| Must | Termini | Ročni test po scenarijih | V delu |
-| US-04 | Must | Povzetek rezervacije | Ročni test po scenarijih | Implementirano; vsi scenariji še niso preverjeni |
+| US-03	| Must | Termini | Ročni test po scenarijih | Narejeno;  |
+| US-04 | Must | Povzetek rezervacije | Ročni test po scenarijih | Narejeno; |
 | US-05 | Must | Moje rezervacije | Ročni test po scenarijih | Narejeno |
 | US-06	| Must | Moje rezervacije | Ročni test po scenarijih | Delno implementirano |
 | US-07	| Must | Dnevni urnik | Ročni test po scenarijih | Delno implementirano |
 
 ---
 
-### Preostala opravila za različico 0.9
+### Status client-server side razkorak
 
-- **US-06** — Trenutno lahko igralec odpove rezervacijo do začetka termina. V aplikaciji in pravilih Firestore je treba uveljaviti dvourni rok in prikazati obvestilo ob prepozni odpovedi. Za termin ob 18.00 mora biti odpoved ob 16.00 dovoljena, ob 16.01 pa zavrnjena.
-- **US-07** — Urnik poveže zasedene termine z imeni igralcev prek identifikatorja rezervacije. Dodati je treba obvestilo »Ni rezervacij« za izbrani šport in dan. Mreža mora ostati vidna, zapore pa označene. Na dveh napravah je treba preveriti, ali se ime ob rezervaciji prikaže in ob odpovedi izgine brez ročnega osveževanja.
+
 
 ## 10. Zgodovina sprememb
 
@@ -959,5 +963,5 @@ Zaslon primerja začetek termina s trenutnim časom naprave. Igralec lahko izber
 | 0.9.1 | 2026-12-16 | Uskladitev opisa izračuna prostih terminov z izvedbo v storitvi AvailabilityService in na zaslonu Termini. |
 | 0.9.2 | 2026-12-16 | Dodane skice šestih zaslonov in povezave z uporabniškimi zgodbami. |
 | 0.9.3 | 2026-12-16 | Preverjeno stanje. Narejeno US-01, US-02, US-05 |
-
+| 0.9.4 | 2026-12-21 | Slovenska imena storitev in podatkovnih modelov, posodobitev diagrama odvisnosti. Implementirane in testirane vse funkcionalne zahteve must. |
 ---

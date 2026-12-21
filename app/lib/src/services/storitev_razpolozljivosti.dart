@@ -5,8 +5,8 @@ import 'package:flutter/foundation.dart';
 import 'package:zaigraj/src/models/teren.dart';
 import 'package:zaigraj/src/models/rezervacija.dart';
 import 'package:zaigraj/src/models/zapora.dart';
-import 'package:zaigraj/src/services/court_service.dart';
-import 'package:zaigraj/src/services/reservation_service.dart';
+import 'package:zaigraj/src/services/storitev_terenov.dart';
+import 'package:zaigraj/src/services/storitev_rezervacij.dart';
 
 typedef Termin = ({bool prost, String? razlog, String? id});
 
@@ -17,13 +17,13 @@ int zapiranje,
 List<Termin> termini,
 });
 
-class AvailabilityService extends ChangeNotifier {
-  final CourtService _courts = CourtService();
-  final ReservationService _reservations = ReservationService();
+class StoritevRazpolozljivosti extends ChangeNotifier {
+  final CourtService _storitevTerenov = CourtService();
+  final ReservationService _storitevRezervacij = ReservationService();
 
-  final Map<String, StreamSubscription<List<Zapora>>> _closureSubscriptions = {};
+  final Map<String, StreamSubscription<List<Zapora>>> _narocnineZapor = {};
   final Map<String, StreamSubscription<List<Zasedenost>>>
-  _occupancySubscriptions = {};
+  _narocnineZasedenosti = {};
 
   final Map<String, Map<DateTime?, List<Zapora>>> _zapore = {};
   final Map<String, Map<DateTime, List<(int, String)>>> _zasedenost = {};
@@ -39,8 +39,8 @@ class AvailabilityService extends ChangeNotifier {
 
   Object? get error => _errors.isEmpty ? null : _errors.values.first;
 
-  Map<DateTime, DnevnaRazpolozljivost>? getCourtAvailability(String courtId) {
-    final days = _prostiTermini[courtId];
+  Map<DateTime, DnevnaRazpolozljivost>? getCourtAvailability(String terenId) {
+    final days = _prostiTermini[terenId];
     return days == null ? null : UnmodifiableMapView(days);
   }
 
@@ -88,7 +88,7 @@ class AvailabilityService extends ChangeNotifier {
       final closureKey = '$id:closures';
       final occupancyKey = '$id:occupancy';
 
-      _closureSubscriptions[id] = _courts
+      _narocnineZapor[id] = _storitevTerenov
           .watchClosures(id, dayStart, dayEnd)
           .listen(
             (zapore) {
@@ -125,8 +125,8 @@ class AvailabilityService extends ChangeNotifier {
         },
       );
 
-      _occupancySubscriptions[id] = _reservations
-          .watchOccupancy(id, dayStart, dayEnd)
+      _narocnineZasedenosti[id] = _storitevRezervacij
+          .spremljajZasedenost(id, dayStart, dayEnd)
           .listen(
             (zasedenost) {
           if (_disposed || generation != _generation) return;
@@ -294,12 +294,12 @@ class AvailabilityService extends ChangeNotifier {
 
   Future<void> _cancelSubscriptions() async {
     final subscriptions = [
-      ..._closureSubscriptions.values,
-      ..._occupancySubscriptions.values,
+      ..._narocnineZapor.values,
+      ..._narocnineZasedenosti.values,
     ];
 
-    _closureSubscriptions.clear();
-    _occupancySubscriptions.clear();
+    _narocnineZapor.clear();
+    _narocnineZasedenosti.clear();
 
     await Future.wait(
       subscriptions.map((subscription) => subscription.cancel()),

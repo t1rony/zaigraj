@@ -1,4 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:zaigraj/src/exceptions/reservation_exception.dart';
 
 export 'package:zaigraj/src/services/auth_service.dart';
@@ -20,6 +21,13 @@ sealed class Result<T> {
 final class Success<T> extends Result<T> {
   const Success(this.value);
   final T value;
+}
+
+extension SuccessUiMessage on Success<Object?> {
+  String toUserMessage() {
+    debugPrint('Value $value');
+    return "Uspeh.";
+  }
 }
 
 final class Failure<T> extends Result<T> {
@@ -44,6 +52,17 @@ extension FailureUiMessage on Failure<Object?> {
         'incomplete-registration' =>
           'Registracija ni dokončana. Račun morda že obstaja.',
         _ => 'Prišlo je do napake (${currentError.code})',
+      };
+    }
+    if (currentError is FirebaseException) {
+      return switch (currentError.code) {
+        'unavailable' =>
+        'Ni povezave. Rezervacija ni bila oddana.',
+        'deadline-exceeded' =>
+        'Čas za izvedbo zahteve je potekel.',
+        'permission-denied' =>
+        'Za to dejanje nimate dovoljenja.',
+        _ => 'Prišlo je do napake (${currentError.code}).',
       };
     }
     if (currentError is ReservationException) {

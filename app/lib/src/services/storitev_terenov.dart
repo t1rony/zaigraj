@@ -22,7 +22,8 @@ class CourtService extends ChangeNotifier {
     throw UnsupportedError('CourtService is read-only'),
   );
 
-  StreamSubscription<QuerySnapshot<Teren>>? _subscription;
+  StreamSubscription<Map<String, List<Teren>>>? _subscription;
+  int _generation = 0;
   String? _subscribedUid;
   final Map<String, List<Teren>> _tereni = {};
 
@@ -44,9 +45,10 @@ class CourtService extends ChangeNotifier {
 
   void _onAuthChanged() {
     final uid = _auth.currentUser?.uid;
-    final isReady = !_auth.isLoading && uid != null;
+    final isReady = !_auth.isLoading && _auth.isLoggedIn && uid != null;
 
     if (!isReady) {
+      _generation++;
       unawaited(_subscription?.cancel());
       _subscription = null;
       _subscribedUid = null;
@@ -65,6 +67,7 @@ class CourtService extends ChangeNotifier {
 
     unawaited(_subscription?.cancel());
     _subscribedUid = uid;
+    _tereni.clear();
     _isLoading = true;
     _error = null;
     notifyListeners();
@@ -72,36 +75,55 @@ class CourtService extends ChangeNotifier {
     _startSubscription();
   }
 
+  void retry() {
+    _subscribedUid = null;
+    _onAuthChanged();
+  }
+
   void _startSubscription() {
+    final generation = ++_generation;
     _subscription = _tereniStore
         .orderBy('sport')
         .orderBy('ime')
         .snapshots()
-        .listen(
-          (snapshot) {
-        final nextBySport = <String, List<Teren>>{};
+        .map((snapshot) {
+      final nextBySport = <String, List<Teren>>{};
 
-        for (final doc in snapshot.docs) {
-          final teren = doc.data();
-          nextBySport.putIfAbsent(teren.sport, () => []).add(teren);
+      for (final doc in snapshot.docs) {
+        final Teren teren;
+        try {
+          teren = doc.data();
+        } catch (_) {
+          if (kDebugMode) debugPrint('Invalid court: ${doc.id}');
+          rethrow;
         }
+        nextBySport.putIfAbsent(teren.sport, () => []).add(teren);
+      }
 
+      return nextBySport;
+    })
+        .listen(
+          (nextBySport) {
+        if (generation != _generation) return;
         _tereni
           ..clear()
           ..addAll(nextBySport);
         _isLoading = false;
         _error = null;
 
-        debugPrint('Loaded ${snapshot.docs.length} courts');
         debugPrint('Sports: ${_tereni.keys}');
 
         notifyListeners();
       },
-      onError: (Object error) {
+      onError: (Object error, StackTrace stack) {
+        if (generation != _generation) return;
+        _tereni.clear();
         _isLoading = false;
         _error = error;
 
-        debugPrint('CourtService: $error');
+        if (kDebugMode) {
+          debugPrintStack(label: 'CourtService: $error', stackTrace: stack);
+        }
 
         notifyListeners();
       },
@@ -139,6 +161,7 @@ class CourtService extends ChangeNotifier {
 
   @override
   void dispose() {
+    _generation++;
     _auth.removeListener(_onAuthChanged);
     unawaited(_subscription?.cancel());
     super.dispose();
