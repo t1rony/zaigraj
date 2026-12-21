@@ -908,4 +908,4 @@ Preverjanje poteka ročno po scenarijih iz poglavja 2. Oznaka »Narejeno« pomen
 | 0.9.3 | 2026-12-16 | Preverjene US-01, US-02 in US-05 |
 | 0.9.4 | 2026-12-21 | Slovenska imena v kodi |
 | 0.9.5 | 2026-12-21 | Hramba in poslovna pravila |
-| 0.9.6 | 2026-12-21 | Krajši opis, zunanji vmesniki, sledljivost in readme |
+| 0.9.6 | 2026-12-21 | Krajši opis, zunanji vmesniki, sledljivost in readme. Preverjene US-06, US-07. |
