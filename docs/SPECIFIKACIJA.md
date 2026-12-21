@@ -938,8 +938,8 @@ Zaslon primerja začetek termina s trenutnim časom naprave. Igralec lahko izber
 | US-03	| Must | Termini | Ročni test po scenarijih | Narejeno;  |
 | US-04 | Must | Povzetek rezervacije | Ročni test po scenarijih | Narejeno; |
 | US-05 | Must | Moje rezervacije | Ročni test po scenarijih | Narejeno |
-| US-06	| Must | Moje rezervacije | Ročni test po scenarijih | Delno implementirano |
-| US-07	| Must | Dnevni urnik | Ročni test po scenarijih | Delno implementirano |
+| US-06	| Must | Moje rezervacije | Ročni test po scenarijih | Narejeno |
+| US-07	| Must | Dnevni urnik | Ročni test po scenarijih | Narejeno |
 
 ---
 
