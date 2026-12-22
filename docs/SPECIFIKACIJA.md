@@ -5,7 +5,7 @@
 | **Člani** | Aleksander Seliškar |
 | **Repozitorij** | https://github.com/t1rony/zaigraj |
 | **Platforma in orodja** | Android in iOS, Flutter, Firebase |
-| **Različica dokumenta** | 0.9.6, 2026-12-21 |
+| **Različica dokumenta** | 1.0.0, 2026-12-22 |
 
 ---
 
@@ -444,12 +444,12 @@ Scenario: Ni podatkov
 
 | Oznaka | Kategorija | Zahteva | Kako preverimo |
 |---|---|---|---|
-| NFR-01 | Zanesljivost | Brez povezave so zadnje naložene lastne rezervacije dostopne iz predpomnilnika. Novih rezervacij in odpovedi ni mogoče potrditi. | Letalski način po uspešnem nalaganju rezervacij. |
-| NFR-02 | Varnost (MASVS-AUTH) | Igralec ne more spremeniti svoje vloge ali odpovedati tuje rezervacije. | Poskus nedovoljenega zapisa v Firestore Emulatorju. |
-| NFR-03 | Varnost (MASVS-NETWORK) | Komunikacija s Firebase poteka prek TLS. | Pregled omrežnih povezav in konfiguracije SDK. |
-| NFR-04 | Zasebnost (MASVS-PRIVACY) | Igralec vidi zasedenost, ne pa identitete drugih igralcev. | Poskus branja tuje rezervacije z računom igralca. |
-| NFR-05 | Dostopnost | Dotikalne površine imajo najmanj 48 × 48 logičnih pik. | Pregled zaslonov v Flutter Inspectorju. |
-| NFR-06 | Integriteta | Pri dveh sočasnih zahtevah za isti termin uspe največ ena. | Sočasna rezervacija z dvema računoma. |
+| NFR-01 | Zanesljivost | Brez povezave so zadnje naložene lastne rezervacije dostopne iz predpomnilnika. Novih rezervacij in odpovedi ni mogoče potrditi. | Letalski način |
+| NFR-02 | Varnost (MASVS-AUTH) | Igralec ne more spremeniti svoje vloge ali odpovedati tuje rezervacije. | Avtomatizirani testi |
+| NFR-03 | Varnost (MASVS-NETWORK) | Komunikacija s Firebase poteka prek TLS. | Wireshark |
+| NFR-04 | Zasebnost (MASVS-PRIVACY) | Igralec vidi zasedenost, ne pa identitete drugih igralcev. | Avtomatizirani testi |
+| NFR-05 | Dostopnost | Dotikalne površine imajo najmanj 48 × 48 logičnih pik. | Flutter Inspector |
+| NFR-06 | Varnost (integriteta) | Pri dveh sočasnih zahtevah za isti termin uspe največ ena. | 	20 sočasnih poskusov rezervacije |
 
 
 ### 3.1 Osebni podatki in dovoljenja
@@ -909,3 +909,4 @@ Preverjanje poteka ročno po scenarijih iz poglavja 2. Oznaka »Narejeno« pomen
 | 0.9.4 | 2026-12-21 | Slovenska imena v kodi |
 | 0.9.5 | 2026-12-21 | Hramba in poslovna pravila |
 | 0.9.6 | 2026-12-21 | Krajši opis, zunanji vmesniki, sledljivost in readme. Preverjene US-06, US-07. |
+| 1.0.0 | 2026-12-22 | Končna različica za oddajo. Nefunkcionalne zgodbe so preverjene. |

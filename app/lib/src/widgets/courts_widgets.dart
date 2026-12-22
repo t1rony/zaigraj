@@ -5,11 +5,11 @@ import 'package:zaigraj/src/services/storitev_terenov.dart';
 import 'package:zaigraj/src/widgets/app_bar.dart';
 
 typedef TerminiBuilder = Widget Function(
-    BuildContext context,
-    List<Teren> courts,
-    DateTime datum,
-    StoritevRazpolozljivosti availability,
-    );
+  BuildContext context,
+  List<Teren> courts,
+  DateTime datum,
+  StoritevRazpolozljivosti availability,
+);
 
 class DanTedenTerminiScreen extends StatefulWidget {
   const DanTedenTerminiScreen({
@@ -235,7 +235,7 @@ class _DanTedenTerminiScreenState extends State<DanTedenTerminiScreen> {
     return Scaffold(
       appBar: PrijavljenAppBar(title: widget.title),
       body: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
